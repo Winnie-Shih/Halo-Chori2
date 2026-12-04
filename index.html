@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
-<title>合唱團站位調配台</title>
+<title>微光合唱團站位調配台</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap">
 <style>
 /* layout: 上 音樂會檔案、曲目順序 / 下左 舞台（含前區） / 下右 聲部名單（固定可捲動）；窄螢幕依序往下排。
@@ -33,9 +34,11 @@ input,textarea,select{background:var(--panel);border:1px solid var(--line);borde
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .muted{color:var(--muted);font-size:12px}
 #status{font-size:12px;color:var(--muted)}
-.edit{display:grid;grid-template-columns:minmax(0,1fr) 232px;grid-template-areas:"files files" "songs songs" "stage roster";gap:12px;align-items:start}
+.edit{display:grid;grid-template-columns:minmax(0,1fr) 232px;grid-template-areas:"files roster" "songs roster" "stage roster";grid-template-rows:auto auto 1fr;gap:12px;align-items:start}
 #filePanel{grid-area:files}#songPanel{grid-area:songs}#rosterPanel{grid-area:roster;position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);max-height:calc(100vh - 20px);overflow-y:auto}.stagecol{grid-area:stage}
-@media (max-width:860px){.edit{grid-template-columns:minmax(0,1fr)}#roster{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
+@media (max-width:1000px){.edit{grid-template-columns:minmax(0,1fr) 188px;gap:8px}#rosterPanel{padding:8px}}
+.compact,.compact-row{display:none}
+@media (max-width:1000px){.compact{display:inline-block}.compact-row{display:flex;justify-content:flex-end}}
 .mk-solo{--mk:var(--solo)}.mk-pitch{--mk:var(--pitch)}.mk-custom{--mk:var(--custom)}
 .sym{display:inline-flex;flex:none;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--mk);color:#fff;font-size:11px;font-style:normal;font-weight:700;line-height:1}
 .marks{position:absolute;top:-8px;left:-4px;display:flex;gap:1px;z-index:3;pointer-events:none}
@@ -120,17 +123,21 @@ textarea{width:100%;resize:vertical}
 .p{position:relative}
 .p.moving{z-index:4;box-shadow:0 4px 12px rgb(0 0 0/.3)}
 .badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px 3px 4px;font-size:13px;background:var(--panel);border:1px solid var(--line)}
-#cmpWrap{display:flex;flex-direction:column;gap:4px;min-width:0;background:var(--bg);border-radius:8px;padding:8px}
+/* 對照組固定用深藍底、空心名牌，和編排台的淺底實心名牌一眼分得開 */
+#cmpWrap{display:flex;flex-direction:column;gap:6px;min-width:0;background:#243049;color:#eef2ff;border:2px dashed #8fa3d9;border-radius:10px;padding:10px;--s-ink:#ffb3c6;--a-ink:#ffd97a;--t-ink:#8fe3cf;--b-ink:#a9c1ff;--line:#56668f;--muted:#b9c4e4;--panel:#243049;--fg:#eef2ff;--accent:#ffd97a}
 #cmpStage{pointer-events:none;user-select:none;gap:2px}
-#cmpStage .seat{min-height:24px;background:transparent;border:0;padding:1px}
-#cmpStage .p{font-size:10px;font-weight:400;border-width:0;box-shadow:none;line-height:1.1}
+#cmpStage .seat{min-height:28px;background:transparent;border:0;padding:1px}
+#cmpStage .p{font-size:10px;font-weight:500;background:transparent;color:var(--fg);border:1px solid currentColor;border-radius:999px;box-shadow:none;line-height:1.1}
+#cmpStage .p.p0{color:var(--s-ink)}#cmpStage .p.p1{color:var(--a-ink)}#cmpStage .p.p2{color:var(--t-ink)}#cmpStage .p.p3{color:var(--b-ink)}
+#cmpStage .p.role{color:var(--fg);border-style:dashed}
 #cmpStage .p small{display:none}
-#cmpStage .marks{top:-5px;left:-2px}#cmpStage .marks .sym{width:9px;height:9px;font-size:6px}
+#cmpStage .marks{top:-5px;left:-2px}#cmpStage .marks .sym{width:10px;height:10px;font-size:7px}
 #cmpStage .empty{width:3px;height:3px;border-radius:50%;background:var(--line);font-size:0}
-#cmpStage .lab{font-size:10px;font-weight:400;padding-block:0}
-#cmpHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#cmpHead button{border:0;background:transparent;font-size:12px;color:var(--muted);padding:2px 6px}
-#cmpWrap .board{opacity:.8}
+#cmpStage .lab{font-size:10px;font-weight:400;padding-block:0;color:var(--muted)}
+#cmpHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#cmpBadge{background:#ffd97a;color:#243049;border-radius:4px;padding:1px 8px;font-size:12px}
+#cmpHead .muted{flex:1;min-width:0}
+#cmpHead button{background:transparent;border:1px solid var(--line);font-size:12px;color:var(--fg);padding:3px 10px}
 .edit .stage{gap:3px}.edit .p{font-size:12px}.edit .board:not(.fit) .seat{min-height:52px}
 .fly{position:absolute;z-index:3;pointer-events:none}
 .song{display:flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:5px 6px;min-width:0}
@@ -177,12 +184,13 @@ body.dragging #dock,body.dragging #rosterPanel.open{opacity:.15;pointer-events:n
 .board.fit .marks{left:-2px;top:-7px}.board.fit .marks .sym{width:12px;height:12px;font-size:8px}
 .board.fit .lab{font-size:9px;padding:0}
 .board.fit .empty{font-size:8px}
-@media (max-width:860px){
+@media (max-width:479px),(max-width:599px) and (pointer:coarse){
   .phone{display:revert!important}
   .row.phone{display:flex!important}
   input,select,textarea,#show .find{font-size:16px}
   .panel{padding:10px}
-  .edit{grid-template-areas:"files" "songs" "stage"}
+  .edit{grid-template-columns:minmax(0,1fr);grid-template-areas:"files" "songs" "stage";grid-template-rows:none}
+  #roster{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
   #songPanel:not(.open) .lists,#songPanel:not(.open)>.muted{display:none}
   #rosterPanel{display:none}
   #rosterPanel.open{display:flex;position:fixed;left:0;right:0;bottom:0;top:auto;z-index:20;max-height:65vh;overflow-y:auto;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgb(0 0 0/.35);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));padding-left:16px;padding-right:16px}
@@ -196,21 +204,94 @@ body.dragging #dock,body.dragging #rosterPanel.open{opacity:.15;pointer-events:n
 }
 dialog label.check{flex-direction:row;align-items:center;gap:8px;font-size:14px;padding-block:3px}
 dialog label.check span{min-width:0;overflow-wrap:anywhere}
+#nfHist{display:flex;flex-direction:column;gap:8px;min-width:0}
+#nfTpls{max-height:34vh;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.tplpick{display:flex;align-items:center;gap:8px;min-width:0}
+.tplpick input[type=checkbox]{flex:none;width:18px;height:18px}
+.tplpick input:not([type=checkbox]){flex:1;min-width:0}
+.tplpick small{flex:none;color:var(--muted);font-size:11px}
 #dlSongs{max-height:32vh;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;flex:none}
 dialog fieldset{flex-wrap:wrap}
 #dlBackup{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:12px}
 dialog{max-height:calc(100vh - 32px);overflow-y:auto}
 body.nodl #showDl{display:none}
+#formBox{display:flex;flex-direction:column;gap:6px;background:var(--bg);border-radius:8px;padding:6px 8px;min-width:0}
+#formBox>.bar{height:40px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#formTabs button.draft{border-style:dashed}
+#formBox.drafting{background:var(--a);color:var(--a-ink)}
+#formBox.drafting button:not(.on):not(.primary){color:var(--fg)}
+#formBox.drafting .muted{color:inherit}
+@media (max-width:1000px){
+  #formBox>#formActions{height:auto;flex-wrap:wrap;overflow:visible}
+  #formActions .muted{flex:1 1 100%;white-space:normal;line-height:1.5}
+  #dock{flex-direction:column;align-items:stretch;gap:6px}
+  #tools{flex:none}
+  #tools>.bar{height:38px}
+  #dockBtns{flex-direction:row}
+  #dockBtns button{flex:1}
+  #brushHint{display:none}
+}
+/* ---------- 手機編排：舞台放第一屏、操作列固定在底部且不蓋住內容 ---------- */
+@media (max-width:479px),(max-width:599px) and (pointer:coarse){
+  .wrap{gap:8px;padding-block:8px 24px}
+  .wrap:has(#edit:not([hidden])){padding-block:8px calc(76px + env(safe-area-inset-bottom,0px))}
+  .wrap:has(#selbar:not([hidden])){padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))}
+  header{gap:6px}h1{font-size:18px}
+  header .row{gap:6px}header button{padding:5px 9px;font-size:13px}
+  .edit{gap:8px}
+  .edit:has(#songPanel:not(.open)) #filePanel{display:none}
+  #songPanel{padding:6px 10px}
+  #songPanel button{font-size:13px;padding:5px 9px}
+  #songs .song{flex-wrap:wrap}
+  #songs .song input{flex:1 0 calc(100% - 52px)}
+  #songs .song [data-act=open]{margin-inline-start:auto}
+  #partJump button{align-self:center}
+  .stagecol{padding:8px 4px;gap:6px}
+  #curTitle,#nowTitle{display:none}
+  #count{margin-inline-start:auto;padding-inline:4px}
+  #nowBlock{gap:6px;border-top:0;padding-top:0}
+  #songRow{order:-5;gap:6px;flex-wrap:nowrap}
+  #songRow button{flex:none;min-width:44px;min-height:40px}
+  #songRow select{min-height:40px;font-weight:700}
+  #formBox{order:-4;padding:4px 6px;gap:4px}
+  #formBox>.bar{height:auto;flex-wrap:wrap;gap:6px}
+  #formBox button{padding:5px 10px;font-size:13px}
+  #formBox:not(.drafting) #formActions .muted{display:none}
+  #formBox:not(.drafting) #formActions:not(:has(button)){display:none}
+  .compact-row{order:-3}
+  #nowBlock>.scroll{order:-2}
+  #nowBlock>.front{order:-1}
+  #nowBlock>.row:not(#songRow) button{font-size:13px}
+  #dock{position:fixed;left:0;right:0;bottom:0;z-index:12;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;padding:7px max(8px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));box-shadow:0 -4px 14px rgb(0 0 0/.12)}
+  #tools,#markBar,#dockBtns{display:contents}
+  #markBar>.muted{display:none}
+  #dock .brush{order:1;flex:none;font-size:0;gap:0;padding:4px}
+  #dock .brush .sym{width:30px;height:30px;font-size:15px}
+  #dockBtns button{order:2;flex:1 1 auto;min-height:42px;padding:6px 6px;font-size:13px;white-space:nowrap}
+  #dockBtns #rosterBtn{order:0}
+  #dock #selRow{order:-1;flex:1 0 100%;height:auto;overflow:visible}
+  #dock #selRow:has(#selbar[hidden]){display:none}
+  #selIdle{display:none}
+  #selbar{flex:1 1 100%;min-width:0;flex-wrap:wrap;gap:6px;overflow:visible}
+  #tagBox{flex:1 1 9em;min-width:0;flex-wrap:nowrap;gap:6px}
+  #selbar input{flex:1 1 4em;width:4em;min-width:0}
+  #selbar button{min-height:36px;flex:none;padding-inline:9px;white-space:nowrap}
+  #unsel{margin-inline-start:auto}
+  #toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  #rosterPanel.open{padding-top:0}
+  #rosterPanel.open>.row:first-child{position:sticky;top:0;z-index:5;background:var(--panel);padding-block:10px 8px;flex-wrap:nowrap}
+  #partJump{flex-wrap:nowrap;gap:6px}
+  #partJump button{min-width:40px;min-height:36px;font-weight:700;border-color:transparent}
+}
 </style>
-
 </head>
 <body>
+
 <div class="wrap">
 <header>
-  <h1>合唱團站位調配台</h1>
+  <h1>微光合唱團站位調配台</h1>
   <div class="row">
     <button id="toHome">← 音樂會列表</button><button id="tabEdit">編排畫面</button><button id="tabShow">展示畫面</button>
-    <button id="lockBtn" hidden>鎖定後台</button>
     <span id="status">載入中…</span>
   </div>
 </header>
@@ -242,7 +323,7 @@ body.nodl #showDl{display:none}
   </section>
 
   <section class="panel" id="rosterPanel">
-    <div class="row" style="justify-content:space-between"><h2>團員名單</h2><button id="rosterClose" class="phone">關閉 ✕</button></div>
+    <div class="row" style="justify-content:space-between"><h2>團員名單</h2><span class="row phone" id="partJump"><button class="p0" data-jump="0" aria-label="跳到 Soprano">S</button><button class="p1" data-jump="1" aria-label="跳到 Alto">A</button><button class="p2" data-jump="2" aria-label="跳到 Tenor">T</button><button class="p3" data-jump="3" aria-label="跳到 Bass">B</button></span><button id="rosterClose" class="phone">關閉 ✕</button></div>
     <div id="roster" style="display:flex;flex-direction:column;gap:14px"></div>
     <div class="muted">✎ 改名，× 刪除。拖聲部標題可整組上台。要讓人下台：點選後按「下台」，電腦也可拖回名單。手機與平板請長按再拖。</div>
     <div class="row"><button id="wipe">清空名單與曲目</button></div>
@@ -250,27 +331,32 @@ body.nodl #showDl{display:none}
 
   <section class="panel stagecol">
     <div class="row" id="banner" hidden>
-      <span>正在編輯已儲存站位</span><input id="tplTitle" aria-label="站位名稱" size="14"><span class="muted" style="color:inherit">修改會自動存回這個站位</span><button id="backSong">回到曲目</button>
+      <span>正在編輯範本</span><input id="tplTitle" aria-label="範本名稱" size="14"><span class="muted" style="color:inherit">修改會自動存回這個範本</span><button id="backSong">回到曲目</button>
     </div>
     <div class="row" style="justify-content:space-between">
       <h2 id="curTitle"></h2>
       <span class="muted" id="count"></span>
     </div>
-    <div id="cmpWrap" hidden>
-      <div id="cmpHead"><span class="muted" id="cmpTitle"></span><button id="cmpClose">關閉對照 ✕</button></div>
-      <div class="scroll"><div class="board" id="cmpBoard"><div class="stage" id="cmpStage"></div></div></div>
-    </div>
     <div id="nowBlock">
     <b id="nowTitle"></b>
-    <div class="row phone"><select id="songJump" aria-label="切換曲目" style="flex:1"></select><button id="editZoom"></button></div>
+    <div id="formBox">
+      <div class="bar" id="formTabs"></div>
+      <div class="bar" id="formActions"></div>
+    </div>
+    <div class="row phone" id="songRow"><button id="songPrev" aria-label="上一首">◀</button><select id="songJump" aria-label="切換曲目" style="flex:1;min-width:0"></select><button id="songNext" aria-label="下一首">▶</button></div>
+    <div class="row compact-row"><button id="editZoom" class="compact"></button></div>
     <div class="row">
       <span class="muted">拖拉方式</span>
       <button id="mOne">個人</button><button id="mPart">整個聲部</button>
-      <button id="undo">復原</button><button id="clear">全部下台</button>
+      <button id="restore">復原範本</button><button id="undo">上一步</button><button id="clear">全部下台</button>
     </div>
     <div class="row">
       <span class="muted">對照</span><select id="cmpSel" aria-label="選擇要對照的曲目或站位" style="max-width:100%"></select>
       <button id="editArrows">路線箭頭</button><button id="editPlay">▶ 播放換位</button>
+    </div>
+    <div id="cmpWrap" hidden>
+      <div id="cmpHead"><b id="cmpBadge">對照組</b><span class="muted" id="cmpTitle"></span><button id="cmpClose">關閉對照 ✕</button></div>
+      <div class="scroll"><div class="board" id="cmpBoard"><div class="stage" id="cmpStage"></div></div></div>
     </div>
     <div class="scroll"><div class="board" id="editBoard"><div class="stage" id="stage"></div><svg class="arrows" aria-hidden="true"></svg></div></div>
     <div class="front">觀眾席／指揮</div>
@@ -282,7 +368,7 @@ body.nodl #showDl{display:none}
           <span class="brush mk-pitch" data-brush="pitch" role="button" tabindex="0"><i class="sym">♪</i>給音</span>
           <span class="muted" id="brushHint"></span>
         </div>
-        <div class="bar">
+        <div class="bar" id="selRow">
           <span class="muted" id="selIdle">點團員可下台、加標示</span>
           <div class="bar" id="selbar" hidden>
             <b id="selName"></b><button id="offStage">下台</button>
@@ -292,9 +378,8 @@ body.nodl #showDl{display:none}
           </div>
         </div>
       </div>
-      <div id="dockBtns"><button id="rosterBtn" class="phone">團員名單</button><button id="saveBtn" class="primary">儲存站位</button></div>
+      <div id="dockBtns"><button id="rosterBtn" class="phone">團員名單</button><button id="saveNow" class="primary">儲存</button><button id="saveBtn">另存為範本</button></div>
     </div>
-    <div class="row" id="legend"></div>
     </div>
     <label class="note" id="editNoteBox">指揮備註<textarea id="editNote" maxlength="2000" placeholder="這首的提醒事項，例如進退場、起音、道具"></textarea></label>
     <div class="row">
@@ -312,8 +397,13 @@ body.nodl #showDl{display:none}
   <h2>新增音樂會</h2>
   <label>音樂會名稱<input id="nfName" maxlength="40" autocomplete="off"></label>
   <label>日期（可不填）<input id="nfDate" type="date"></label>
-  <label>從哪裡開始<select id="nfFrom"><option value="roster">沿用團員名單與已儲存站位，曲目清空</option><option value="copy">複製整場（含曲目與站位）</option><option value="blank">全部空白</option></select></label>
-  <label id="nfBaseBox">以哪一場為基礎<select id="nfBase"></select></label>
+  <label>從哪裡開始<select id="nfFrom"><option value="history">從歷史挑選團員名單與站位範本</option><option value="copy">複製整場（含曲目與站位）</option><option value="blank">全部空白</option></select></label>
+  <label id="nfBaseBox">複製哪一場<select id="nfBase"></select></label>
+  <div id="nfHist">
+    <label>團員名單<select id="nfRoster"></select></label>
+    <div class="muted">站位範本：勾選要帶入的。名稱可直接修改，會同步存回原本的音樂會。</div>
+    <div id="nfTpls"></div>
+  </div>
   <div class="muted" id="nfErr" role="alert"></div>
   <div class="row" style="justify-content:flex-end"><button type="button" data-close>取消</button><button class="primary" type="submit">建立</button></div>
 </form></dialog>
@@ -321,7 +411,7 @@ body.nodl #showDl{display:none}
   <h2>下載站位表</h2>
   <label class="check"><input type="checkbox" id="dlAll"><b>全部曲目</b></label>
   <div id="dlSongs"></div>
-  <fieldset><legend>檔案格式</legend><label class="check"><input type="radio" name="fmt" value="xlsx" checked><span>Excel（每首一個工作表）</span></label><label class="check"><input type="radio" name="fmt" value="pdf"><span>PDF（每首一頁）</span></label></fieldset>
+  <fieldset><legend>檔案格式</legend><label class="check"><input type="radio" name="fmt" value="xlsx" checked><span>Excel（每個演出隊形一個工作表）</span></label><label class="check"><input type="radio" name="fmt" value="pdf"><span>PDF（每個演出隊形一頁）</span></label></fieldset>
   <div class="row" style="justify-content:flex-end"><button type="button" data-close>取消</button><button type="submit" class="primary" id="dlGo">下載</button></div>
   <div id="dlBackup"><button type="button" id="dlJson">下載整場備份檔（.json）</button><div class="muted">含名單與全部站位，可用「開啟檔案」讀回。</div></div>
 </form></dialog>
@@ -356,9 +446,9 @@ body.nodl #showDl{display:none}
   <div class="muted" id="addErr" role="alert"></div>
   <div class="row" style="justify-content:flex-end"><button type="button" data-close>取消</button><button class="primary" type="submit">新增</button></div>
 </form></dialog>
-<dialog id="saveDlg" aria-label="儲存站位"><form id="saveForm">
-  <h2 id="saveTitle">儲存站位</h2>
-  <label>這個站位要叫什麼名字？<input id="tplName" autocomplete="off"></label>
+<dialog id="saveDlg" aria-label="另存為範本"><form id="saveForm">
+  <h2 id="saveTitle">另存為範本</h2>
+  <label>這個範本要叫什麼名字？<input id="tplName" autocomplete="off"></label>
   <div class="muted" id="saveErr" role="alert"></div>
   <div class="row" style="justify-content:flex-end"><button type="button" data-close>取消</button><button class="primary" type="submit" id="saveGo">儲存</button></div>
 </form></dialog>
@@ -379,11 +469,11 @@ body.nodl #showDl{display:none}
         <button id="showDl">下載站位表</button>
         <input id="find" placeholder="找我的名字" aria-label="找我的名字" size="10">
       </div>
-      <div class="front" id="frontTop" hidden>觀眾席／指揮</div>
+      <div class="front" id="frontTop" hidden>觀眾席／惠君</div>
       <div class="scroll"><div class="board" id="showBoard"><div class="stage" id="showStage"></div><svg class="arrows" aria-hidden="true"></svg></div></div>
-      <div class="front" id="frontBot">觀眾席／指揮</div>
+      <div class="front" id="frontBot">觀眾席／惠君</div>
       <div class="row" id="myRoute"><span id="myText"></span><button id="meClear">取消選取</button></div>
-      <div class="note">指揮備註<div id="showNote" class="notetext"></div></div>
+      <div class="note">惠君備註<div id="showNote" class="notetext"></div></div>
     </div>
   </div>
 </main>
@@ -441,9 +531,17 @@ function clean(d){
   c.half=Math.min(10,Math.max(6,c.half|0));
   c.risers=Math.min(8,Math.max(1,c.risers|0||3));
   c.extra=c.extra===-1?-1:1;
+  c.songs.forEach(x=>{
+    x.fid=String(x.fid||x.id);x.use=x.use!==false;delete x.locked;
+    x.alts=(Array.isArray(x.alts)?x.alts:[]).map(f=>({fid:String(f.fid),seats:f.seats||{},front:f.front||{},marks:f.marks||{},pitch:f.pitch||{},use:!!f.use,base:String(f.base||''),origin:f.origin}));
+    x.base=String(x.base||'');
+    if(![x,...x.alts].some(f=>f.use))x.use=true;
+  });
+  /* origin：每個隊形當初選擇的起始站位，「復原範本」回到這裡；舊資料以更新前的樣子為準 */
+  c.songs.forEach(x=>[x,...x.alts].forEach(f=>{const o=f.origin||{name:'更新前的站位',...JSON.parse(JSON.stringify({seats:f.seats||{},front:f.front||{},marks:f.marks||{},pitch:f.pitch||{}}))};f.origin={name:String(o.name||'起始站位'),seats:o.seats||{},front:o.front||{},marks:o.marks||{},pitch:o.pitch||{}}}));
   c.templates=Array.isArray(c.templates)?c.templates:[];
   c.templates.forEach(t=>{t.seats=t.seats||{};t.front=t.front||{};t.marks=t.marks||{};t.pitch=t.pitch||{};t.name=String(t.name||'未命名')});
-  if(!c.frontRows){let n=1;[...c.songs,...c.templates].forEach(l=>Object.keys(l.front).forEach(k=>n=Math.max(n,+k.split(':')[1]+1)));c.frontRows=n}
+  if(!c.frontRows){let n=1;[...c.songs.flatMap(x=>[x,...x.alts]),...c.templates].forEach(l=>Object.keys(l.front).forEach(k=>n=Math.max(n,+k.split(':')[1]+1)));c.frontRows=n}
   c.frontRows=Math.min(6,Math.max(1,c.frontRows|0));
   c.songs.forEach(x=>x.note=String(x.note||''));
   c.members.forEach(m=>m.name=String(m.name||''));
@@ -458,16 +556,21 @@ const PASSCODE='0000',PAGE_URL=location.origin+location.pathname;
 const pinOf=()=>(location.hash.match(/^#show-([A-Za-z0-9]+)$/)||[])[1]||null;
 const viewOf=()=>location.hash==='#display'||pinOf()?'show':location.hash==='#edit'?'edit':'home';
 let pin=pinOf(),unlocked=false,afterUnlock=null;
-try{unlocked=sessionStorage.getItem('choirUnlocked')==='1'}catch(e){}
 let view=viewOf(),mode='one',sel=null,hist=[],follow=true,showId=null,flip=false,armed=null,me=null,editArrows=false,cmpId='none',tour=null,shownSig='',shownId=null,drag=null,selFrom=null,editTpl=null,frontMode='move',renaming=null,renameDraft='',fold={};
 try{fold=JSON.parse(localStorage.getItem('choirFold'))||{}}catch(e){}
 try{me=localStorage.getItem('choirMe')}catch(e){}
-let editFit=false,showFit=true,songsOpen=false,rosterOpen=false,snapAt='',readOnlyUser=false;
+/* 手機預設先看全台，需要細調再按「放大編輯」 */
+let editFit=matchMedia('(max-width:479px),(max-width:599px) and (pointer:coarse)').matches,showFit=true,songsOpen=false,rosterOpen=false,snapAt='',readOnlyUser=false;
 const viewer=()=>readOnlyUser||!!snapAt;
 let fileId='main',files=[],db=null,unsub=null,lf=null,docMissing=false,chain=Promise.resolve(),noteOpen=false;
 const song=()=>S.songs.find(s=>s.id===S.current)||S.songs[0];
 const member=id=>S.members.find(m=>m.id===id);
-const target=()=>S.templates.find(t=>t.id===editTpl)||song();
+const formsOf=sg=>[sg,...(sg.alts||[])];
+const fidOf=f=>f.fid||f.id;
+const letter=i=>String.fromCharCode(65+i);
+/* 目前正在編排的隊形：S.form 屬於這首歌就用它，否則用第一個列入演出的 */
+const form=()=>{const sg=song(),all=formsOf(sg);return all.find(f=>fidOf(f)===S.form)||all.find(f=>f.use!==false)||sg};
+const target=()=>S.templates.find(t=>t.id===editTpl)||form();
 const seatOf=(id,l=target())=>Object.keys(l.seats).find(k=>l.seats[k]===id);
 const frontOf=(id,l=target())=>Object.keys(l.front||{}).find(k=>l.front[k].m===id);
 const whereOf=(id,l=target())=>seatOf(id,l)||frontOf(id,l);
@@ -479,13 +582,19 @@ const inside=(r,h,c=S)=>{if(r<0||r>c.risers)return false;const[a,b]=hRange(r,c);
 const seatNo=(r,h)=>offsetRow(r)?(Math.abs(h)+1)/2:Math.abs(h)/2+1;
 const posText=k=>{if(isFront(k)){const[,r,h]=k.split(':').map(Number);return`前區${r+1} ${h<0?'左':h>0?'右':'中'}${Math.abs(h)/2+1}`}const{r,o}=pos(k);return platName(r)+' '+(o<0?'左':o>0?'右':'中')+seatNo(r,o)};
 const songLabel=sg=>`${ACTS[sg.act]} 第 ${S.songs.filter(s=>s.act===sg.act).indexOf(sg)+1} 首`;
-const prevOf=sg=>S.songs[S.songs.indexOf(sg)-1]||null;
+const usedForms=sg=>formsOf(sg).filter(f=>f.use!==false);
+/* 演出順序：每首歌列入演出的隊形依序各算一步 */
+const steps=()=>S.songs.flatMap(sg=>usedForms(sg).map((f,i,a)=>({id:fidOf(f),song:sg,layout:f,n:i,count:a.length,letter:letter(formsOf(sg).indexOf(f))})));
+const prevLayout=(sg,f)=>{const mine=formsOf(sg),before=mine.slice(0,mine.indexOf(f)).filter(x=>x.use!==false);if(before.length)return before[before.length-1];const p=S.songs[S.songs.indexOf(sg)-1];if(!p)return null;const u=usedForms(p);return u[u.length-1]};
+const draftsOf=sg=>formsOf(sg).filter(f=>f.use===false);
+const perfName=(u,i)=>u.length>1?`演出隊形 ${i+1}`:'演出隊形';
+const formName=(sg,f)=>{if(f.use===false){const d=draftsOf(sg);return d.length>1?`備案 ${d.indexOf(f)+1}`:'備案'}const u=usedForms(sg);return u.length>1||draftsOf(sg).length?perfName(u,u.indexOf(f)):''};
 const nobody={seats:{},front:{},marks:{},pitch:{}};
 function movesBetween(a,b){
   if(!a)return[];
   return S.members.map(m=>({m,cls:look(a,m),from:whereOf(m.id,a),to:whereOf(m.id,b)})).filter(x=>x.from!==x.to);
 }
-const allLayouts=()=>[...S.songs,...S.templates];
+const allLayouts=()=>[...S.songs.flatMap(formsOf),...S.templates];
 const CUSTOM_SYMBOLS=['◆','▲','●','■','✚','♥'];
 /* 自訂標示依文字分配符號，同一場音樂會裡同樣的文字用同一個符號 */
 function customSymbol(text){const all=[...new Set(allLayouts().flatMap(l=>Object.values(l.marks).filter(t=>t!=='Solo')))];return CUSTOM_SYMBOLS[Math.max(0,all.indexOf(text))%CUSTOM_SYMBOLS.length]}
@@ -592,7 +701,7 @@ function local(){
   ready=true;$('status').textContent='單機模式：只存在這個瀏覽器';render();
 }
 /* 沒登入的訪客讀不到雲端資料：改顯示發布時附帶的唯讀版本 */
-const SNAPSHOT=/*SNAP*/null/*END*/;
+const SNAPSHOT=null;
 function notice(t){$('notice').textContent=t;$('notice').hidden=!t}
 function showSnapshot(){
   if(snapAt)return;
@@ -600,12 +709,14 @@ function showSnapshot(){
   snapAt=SNAPSHOT.at;lf=clone(SNAPSHOT);if(pin&&lf.files[pin])lf.active=pin;fileId=lf.active;S=clean(lf.files[fileId]);ready=true;writable=false;
   $('status').textContent='僅供觀看';
   notice(`這是 ${snapAt} 的站位版本，之後的修改不會出現在這裡。登入 Claude 後重新整理，可看即時版本。`);
-  if(!location.hash)view='show';
+  dropPass();if(!location.hash)view='show';
   if(pin&&!lf.files[pin])notice(`這個網址指定的音樂會不在 ${snapAt} 的版本裡。請登入 Claude 後重新整理。`);
   render();
 }
 function leaveSnapshot(){if(!snapAt&&!readOnlyUser)return;snapAt='';readOnlyUser=false;lf=null;ready=false;writable=true;resetView();notice('');view=viewOf()}
-function makeViewer(){readOnlyUser=true;writable=false;sel=null;$('status').textContent='僅供觀看（即時同步）';if(!location.hash&&view==='home')view='show';render()}
+/* 只能觀看的人用編排網址進來時，不要卡在密碼框，直接看展示畫面 */
+function dropPass(){if($('lockDlg').open)$('lockDlg').close();if(location.hash==='#edit')view='show'}
+function makeViewer(){dropPass();readOnlyUser=true;writable=false;sel=null;$('status').textContent='僅供觀看（即時同步）';if(!location.hash&&view==='home')view='show';render()}
 async function connect(){
   if(!window.claude)return local();
   const slowStart=setTimeout(showSnapshot,4000);
@@ -678,11 +789,11 @@ function stageHTML(sg,opt){
       html+=tail(platName(r));
     }
   });
-  const lw=opt.fit?22:opt.edit?50:opt.ref?44:56;
+  const lw=opt.fit?18:opt.edit?50:opt.ref?44:56;
   return {html,fit:!!opt.fit,cols:`${lw}px repeat(${4*k+3},minmax(${opt.fit?0:opt.edit?17:opt.ref?13:23}px,1fr)) ${lw}px`};
 }
 function putStage(el,x){el.parentElement.classList.toggle('fit',x.fit);el.style.gridTemplateColumns=x.cols;el.innerHTML=x.html}
-const narrowQuery=matchMedia('(max-width:860px)'),isPhone=()=>narrowQuery.matches;
+const narrowQuery=matchMedia('(max-width:479px),(max-width:599px) and (pointer:coarse)'),isPhone=()=>narrowQuery.matches;
 /* 手機放大模式下，第一次顯示時把舞台捲到正中間 */
 function centreScroll(el){const sc=el.closest('.scroll');if(!sc.dataset.centred&&sc.clientWidth&&sc.scrollWidth>sc.clientWidth+4){sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2;sc.dataset.centred=1}}
 const recentre=()=>document.querySelectorAll('.scroll').forEach(x=>delete x.dataset.centred);
@@ -727,8 +838,10 @@ function animate(stage,list,force){
 
 function compareWith(){
   if(cmpId==='none')return null;
-  const id=cmpId.slice(2),x=(cmpId[0]==='s'?S.songs:S.templates).find(v=>v.id===id);
-  return x&&{layout:x,name:cmpId[0]==='s'?'〈'+x.title+'〉':'已儲存「'+x.name+'」'};
+  const id=cmpId.slice(2);
+  if(cmpId[0]!=='s'){const t=S.templates.find(v=>v.id===id);return t&&{layout:t,name:'範本「'+t.name+'」'}}
+  for(const sg of S.songs){const f=formsOf(sg).find(v=>fidOf(v)===id);if(f)return{layout:f,name:'〈'+[sg.title,formName(sg,f)].filter(Boolean).join('・')+'〉'}}
+  return null;
 }
 function playMoves(stage,from,to){
   const list=movesBetween(from||nobody,to);
@@ -738,8 +851,10 @@ function playMoves(stage,from,to){
   if(!from)toast('播放團員上台');
   animate(stage,list,true);
 }
-function setLock(open){unlocked=open;try{open?sessionStorage.setItem('choirUnlocked','1'):sessionStorage.removeItem('choirUnlocked')}catch(e){}}
+/* 每次進入編排畫面都要輸入密碼：離開編排畫面就失效，也不記在瀏覽器裡 */
+const enter=then=>{unlocked=false;askPass(then)};
 function askPass(then){
+  if(viewer())return;
   if(unlocked)return then();
   afterUnlock=then;
   if($('lockDlg').open)return;
@@ -749,7 +864,6 @@ function render(){
   if(view==='edit'&&!unlocked&&!viewer()){view='home';setTimeout(()=>askPass(()=>go('edit')))}
   document.body.classList.toggle('loading',!ready&&!!window.claude&&view!=='home');
   if(viewer()&&view==='edit')view='show';
-  $('lockBtn').hidden=!unlocked||viewer();
   $('home').hidden=view!=='home';$('edit').hidden=view!=='edit';$('show').hidden=view!=='show';
   ['toHome','tabEdit','tabShow'].forEach(i=>$(i).hidden=view==='home');
   if(viewer()){$('tabEdit').hidden=true;$('toHome').hidden=view==='home'||fileList().length<2}
@@ -758,13 +872,12 @@ function render(){
   view==='home'?renderHome():view==='edit'?renderEdit():renderShow();
 }
 function renderHome(){
-  const open=unlocked&&!viewer();
-  $('homeActions').hidden=viewer();$('homeHint').textContent=viewer()?'點「觀看」查看曲目與站位。':open?'點「進入」開始編排曲目與站位。每場音樂會的名單、曲目和站位分開保存。':'觀看不需密碼；進入後台編排、新增或刪除音樂會需要輸入密碼。';
+  $('homeActions').hidden=viewer();$('homeHint').textContent=viewer()?'點「觀看」查看曲目與站位。':'觀看不需密碼；每次進入編排畫面、新增或刪除音樂會都需要輸入密碼。';
   if(db&&!ready&&!files.length){$('concerts').innerHTML='<div class="muted">載入中…</div>';return}
   const list=fileList(),can=ready&&writable;
   $('concerts').innerHTML=list.map(f=>{const d=f.data||{},n=(d.songs||[]).length,m=(d.members||[]).length;
     const link='<button data-go="link">複製展示網址</button>';
-    return `<article class="concert${f.id===fileId?' cur':''}" data-file="${esc(f.id)}"><h3>${esc(f.name)}</h3><div class="muted">${esc(f.date||'未設定日期')}　｜　${n} 首曲目　｜　${m} 位團員</div><div class="row">${viewer()?'<button class="primary" data-go="show">觀看</button>'+link:`<button class="primary" data-go="edit">${open?'進入':'🔒 進入後台'}</button><button data-go="show">只看展示</button>${link}${open?`<button data-go="del" style="margin-left:auto" ${can&&list.length>1?'':'disabled'} ${list.length>1?'':'title="至少要保留一場音樂會"'}>刪除</button>`:''}`}</div></article>`}).join('');
+    return `<article class="concert${f.id===fileId?' cur':''}" data-file="${esc(f.id)}"><h3>${esc(f.name)}</h3><div class="muted">${esc(f.date||'未設定日期')}　｜　${n} 首曲目　｜　${m} 位團員</div><div class="row">${viewer()?'<button class="primary" data-go="show">觀看</button>'+link:`<button class="primary" data-go="edit">🔒 進入編排</button><button data-go="show">只看展示</button>${link}<button data-go="del" style="margin-left:auto" ${can&&list.length>1?'':'disabled'} ${list.length>1?'':'title="至少要保留一場音樂會"'}>刪除</button>`}</div></article>`}).join('');
   $('newFile').disabled=$('openFileBtn').disabled=!can;
 }
 const foldHead=(key,name,count,drop)=>`<button type="button" class="acthead" data-fold="${key}" ${drop?`data-act-head="${key}"`:''} aria-expanded="${!fold[key]}"><span>${fold[key]?'▸':'▾'} ${name}</span><small class="muted">${count}</small></button>`;
@@ -803,39 +916,80 @@ function renderFiles(can){
   ['fileName','fileDate','wipe'].forEach(i=>$(i).disabled=!can);
   $('dlBtn').disabled=!ready;
 }
+/* 一首歌平常只有一個演出隊形。想改排法就開「備案」（展示畫面看不到，可以有好幾個），滿意了再改為演出隊形 */
+function renderForms(can){
+  $('formBox').hidden=!!editTpl;
+  if(editTpl)return;
+  const sg=song(),f=form(),used=usedForms(sg),drafts=draftsOf(sg),draft=f.use===false,off=can?'':'disabled';
+  const tab=x=>`<button data-form="${esc(fidOf(x))}" class="${x===f?'on':''}${x.use===false?' draft':''}">${esc(formName(sg,x)||'演出隊形')}</button>`;
+  $('formBox').classList.toggle('drafting',draft);
+  $('formTabs').innerHTML=used.map(tab).join('')+drafts.map(tab).join('')+(drafts.length?'':`<button data-do="try" ${off}>＋ 新增備案</button>`);
+  if($('formActions').querySelector('[data-sure]'))return;
+  if(draft){
+    const i=Math.max(0,used.findIndex(x=>fidOf(x)===f.base)),n=used.length>1?` ${i+1}`:'';
+    $('formActions').innerHTML=`<span class="muted">這是備案，展示畫面看不到。</span><button class="primary" data-do="replace" ${off}>改為演出隊形${n}</button><button data-do="more" ${off}>新增備案 ${drafts.length+1}</button><button data-do="drop" ${off}>刪除備案</button>`;
+  }else $('formActions').innerHTML=(drafts.length?'<span class="muted">展示畫面只顯示演出隊形。</span>':used.length>1?`<span class="muted">演出時依序換成這 ${used.length} 個隊形</span>`:'<span class="muted">想試別的排法？先按「新增備案」，演出隊形不會被改到。</span>')+(used.length>1?`<button data-do="remove" ${off}>刪除${formName(sg,f)}</button>`:'');
+}
+const FORM_KEYS=['fid','seats','front','marks','pitch','use','base','origin'];
+const takeForm=f=>Object.fromEntries(FORM_KEYS.map(k=>[k,f[k]]));
+function selectForm(id){sel=selFrom=null;S.form=id;if(writable&&ready)save();render()}
+/* 第一個隊形就是歌曲物件本身，所以增刪都用整份清單重寫 */
+function setForms(sg,list){Object.assign(sg,list[0]);sg.alts=list.slice(1)}
+const formAction={
+  try(){commit(()=>{const sg=song(),src=form(),f={fid:uid(),...copyLayout(src),origin:src.origin&&clone(src.origin),use:false,base:src.use===false?src.base:fidOf(src)};(sg.alts=sg.alts||[]).push(f);S.form=f.fid;sel=selFrom=null})},
+  /* 備案與原演出隊形互換，原本的排法留在備案，不會消失 */
+  replace(){
+    commit(()=>{const sg=song(),d=form(),base=usedForms(sg).find(x=>fidOf(x)===d.base)||usedForms(sg)[0];
+      const was={...copyLayout(base),origin:base.origin};Object.assign(base,copyLayout(d),{origin:d.origin});Object.assign(d,was,{base:fidOf(base)});
+      S.form=fidOf(base);cmpId='none';sel=selFrom=null});
+    toast('已改為演出隊形，原本的排法保留在「備案」');
+  },
+  more(){if(draftsOf(song()).length>=5)return toast('每首最多 5 個備案');formAction.try();toast('已新增備案，內容先沿用剛才的排法')},
+  drop(){commit(()=>{const sg=song(),d=form();S.form=fidOf(usedForms(sg)[0]);setForms(sg,formsOf(sg).filter(x=>x!==d).map(takeForm));cmpId='none';sel=selFrom=null});toast('已刪除備案，按「上一步」可救回')},
+  remove(){commit(()=>{const sg=song(),f=form();if(usedForms(sg).length<2)return;setForms(sg,formsOf(sg).filter(x=>x!==f).map(takeForm));S.form=fidOf(usedForms(sg)[0]);sel=selFrom=null});toast('已刪除隊形，按「上一步」可救回')}
+};
+$('formBox').addEventListener('click',e=>{
+  const t=e.target.closest('[data-form]');if(t)return selectForm(t.dataset.form);
+  const b=e.target.closest('[data-do]');if(!b)return;
+  const a=b.dataset.do;
+  if(a==='remove')return confirmTap(b,()=>{delete b.dataset.sure;b.remove();formAction.remove()});
+  formAction[a]();
+});
+
 function renderEdit(){
   if(editTpl&&!S.templates.some(t=>t.id===editTpl))editTpl=null;
-  const sg=target(),can=ready&&writable,title=editTpl?sg.name:sg.title;
+  const sg=target(),can=ready&&writable,cur=song(),title=editTpl?sg.name:[cur.title,formName(cur,sg)].filter(Boolean).join('・');
   renderFiles(can);
+  renderForms(can);
   renderRoster(sg,can);
   if(cmpId!=='none'&&!compareWith())cmpId='none';
-  if(document.activeElement!==$('cmpSel'))$('cmpSel').innerHTML=options([['none','不顯示對照'],...S.songs.map((x,i)=>['s:'+x.id,`曲目 ${i+1}　${x.title}`]),...S.templates.map(x=>['t:'+x.id,'已儲存　'+x.name])],cmpId);
+  if(document.activeElement!==$('cmpSel'))$('cmpSel').innerHTML=options([['none','不顯示對照'],...S.songs.flatMap((x,i)=>formsOf(x).map(f=>['s:'+fidOf(f),`曲目 ${i+1}　${x.title}${formName(x,f)?'・'+formName(x,f):''}`])),...S.templates.map(x=>['t:'+x.id,'範本　'+x.name])],cmpId);
   const ref=compareWith();
   $('cmpWrap').hidden=!ref;
-  if(ref){$('cmpTitle').textContent=`對照中（僅供查看）：${ref.name}`;putStage($('cmpStage'),stageHTML(ref.layout,{ref:true,fit:isPhone()}))}
+  if(ref){$('cmpTitle').textContent=`${ref.name}（僅供查看）`;putStage($('cmpStage'),stageHTML(ref.layout,{ref:true,fit:isPhone()}))}
   $('editArrows').hidden=!ref;
-  $('editPlay').textContent=ref?`▶ 播放：對照 → ${editTpl?'本站位':'本曲'}`:!editTpl&&prevOf(sg)?'▶ 播放換位（從上一首）':'▶ 播放團員上台';
+  $('editPlay').textContent=ref?`▶ 播放：對照 → ${editTpl?'本站位':'本曲'}`:!editTpl&&prevLayout(cur,sg)?'▶ 播放換位（從上一個）':'▶ 播放團員上台';
   $('nowTitle').textContent='▼ 正在編排：'+title;
   $('stage').parentElement.querySelectorAll('.fly').forEach(f=>f.remove());
-  putStage($('stage'),stageHTML(sg,{edit:true,cmp:ref&&ref.layout,fit:isPhone()&&editFit}));
+  putStage($('stage'),stageHTML(sg,{edit:true,cmp:ref&&ref.layout,fit:editFit&&matchMedia('(max-width:1000px)').matches}));
   drawArrows($('stage'),editArrows&&ref?movesBetween(ref.layout,sg).filter(x=>x.from&&x.to):[]);
   centreScroll($('stage'));
-  $('legend').innerHTML=legendHTML(sg);
   $('editZoom').textContent=editFit?'放大編輯':'看全台';
-  $('songJump').innerHTML=(editTpl?'<option selected>已儲存站位</option>':'')+jumpOptions(editTpl?null:sg.id);
+  $('songPrev').disabled=!!editTpl||S.songs.indexOf(cur)<=0;$('songNext').disabled=!!editTpl||S.songs.indexOf(cur)>=S.songs.length-1;
+  $('songJump').innerHTML=(editTpl?'<option selected>範本</option>':'')+jumpOptions(editTpl?null:cur.id);
   $('songFold').textContent=songsOpen?'收合 ▴':'曲目管理 ▾';$('songPanel').classList.toggle('open',songsOpen);
   $('rosterPanel').classList.toggle('open',rosterOpen);
-  $('editNoteBox').hidden=!!editTpl;if(!editTpl)fillNote($('editNote'),sg);
+  $('editNoteBox').hidden=!!editTpl;if(!editTpl)fillNote($('editNote'),cur);
   $('tagBox').hidden=!(selFrom&&sg.front[selFrom]&&sg.front[selFrom].m===sel);
   if(!$('tagBox').hidden){if(document.activeElement!==$('tagText'))$('tagText').value=sg.front[selFrom].t||'';$('tagBtn').disabled=!can}
   $('fRows').textContent=S.frontRows;
   $('banner').hidden=!editTpl;if(editTpl&&document.activeElement!==$('tplTitle'))$('tplTitle').value=sg.name;
-  $('curTitle').textContent=editTpl?'已儲存站位':`${songLabel(sg)}　${sg.title}`;
+  $('curTitle').textContent=editTpl?'範本':`${songLabel(cur)}　${cur.title}`;
   const n=S.members.filter(m=>whereOf(m.id)).length;
   $('count').textContent=`台上 ${n} 人，未上台 ${S.members.length-n} 人`;
   if(!(document.activeElement&&document.activeElement.dataset.title))
-    $('songs').innerHTML=actGroups((s,i)=>{const all=S.songs.indexOf(s),cur=!editTpl&&s===sg;return `<div class="song${cur?' cur':''}" data-song="${esc(s.id)}"><span class="grip" data-grip="${esc(s.id)}">⠿ ${i+1}</span><input data-title="${esc(s.id)}" value="${esc(s.title)}" aria-label="曲名" ${can?'':'disabled'}>${s.note.trim()?'<span class="hasnote" title="有指揮備註">備註</span>':''}<button data-act="open" class="${cur?'on':''}">編排</button><button data-act="up" ${can&&(all||s.act===2)?'':'disabled'} aria-label="上移">↑</button><button data-act="down" ${can&&(all<S.songs.length-1||s.act===1)?'':'disabled'} aria-label="下移">↓</button><button data-act="del" ${S.songs.length>1&&can?'':'disabled'} aria-label="刪除曲目">刪</button></div>`},'尚無曲目，可把曲目拖到這裡');
-  $('tpls').innerHTML=foldHead('saved','已儲存站位',S.templates.length+' 個',false)+(fold.saved?'':S.templates.map(t=>`<div class="song${editTpl===t.id?' cur':''}" data-tpl="${esc(t.id)}"><button class="name" data-t="open" title="點開編輯">${esc(t.name)}</button><button data-t="use" ${can&&!editTpl?'':'disabled'}>套用到本曲</button><button data-t="del" ${can?'':'disabled'} aria-label="刪除站位">刪</button></div>`).join('')||'<div class="nosong">排好隊形後按舞台右下方的「儲存站位」，就會列在這裡。</div>');
+    $('songs').innerHTML=actGroups((s,i)=>{const all=S.songs.indexOf(s),cur=!editTpl&&s===song();return `<div class="song${cur?' cur':''}" data-song="${esc(s.id)}"><span class="grip" data-grip="${esc(s.id)}">⠿ ${i+1}</span><input data-title="${esc(s.id)}" value="${esc(s.title)}" aria-label="曲名" ${can?'':'disabled'}>${usedForms(s).length>1?`<span class="hasnote">${usedForms(s).length} 個演出隊形</span>`:''}${formsOf(s).length>usedForms(s).length?'<span class="hasnote">有備案</span>':''}${s.note.trim()?'<span class="hasnote" title="有指揮備註">備註</span>':''}<button data-act="open" class="${cur?'on':''}">編排</button><button data-act="up" ${can&&(all||s.act===2)?'':'disabled'} aria-label="上移">↑</button><button data-act="down" ${can&&(all<S.songs.length-1||s.act===1)?'':'disabled'} aria-label="下移">↓</button><button data-act="del" ${S.songs.length>1&&can?'':'disabled'} aria-label="刪除曲目">刪</button></div>`},'尚無曲目，可把曲目拖到這裡');
+  $('tpls').innerHTML=foldHead('saved','站位範本',S.templates.length+' 個',false)+(fold.saved?'':S.templates.map(t=>`<div class="song${editTpl===t.id?' cur':''}" data-tpl="${esc(t.id)}"><button class="name" data-t="open" title="點開編輯範本">${esc(t.name)}</button><button data-t="use" ${can&&!editTpl?'':'disabled'}>套用到本曲</button><button data-t="del" ${can?'':'disabled'} aria-label="刪除站位">刪</button></div>`).join('')||'<div class="nosong">排好隊形後按舞台右下方的「另存為範本」，就會列在這裡。</div>');
   const m=member(sel);$('selbar').hidden=!m;$('selIdle').hidden=!!m;
   if(m){$('offStage').disabled=!can||!whereOf(m.id);$('selName').textContent=m.name;$('unmark').disabled=!can||!(sg.marks[m.id]||sg.pitch[m.id]);$('markBtn').disabled=!can}
   document.querySelectorAll('[data-brush]').forEach(b=>{const k=b.dataset.brush;b.classList.toggle('on',m?(k==='solo'?sg.marks[m.id]==='Solo':!!sg.pitch[m.id]):armed===k)});
@@ -845,35 +999,41 @@ function renderEdit(){
   $('risers').textContent=S.risers;$('shift').textContent=S.extra>0?'靠右':'靠左';
   $('side').textContent=S.half+1;
   ['fFewer','fMore','openAdd','saveBtn','clear','roleAdd','narrow','wide','fewer','more','shift'].forEach(i=>$(i).disabled=!can);
-  $('tplTitle').disabled=!can;$('saveBtn').textContent=editTpl?'另存新站位':'儲存站位';
+  $('tplTitle').disabled=!can;$('saveNow').disabled=!can;
   $('undo').disabled=!can||!hist.length;
+  $('restore').disabled=!can||!!editTpl;$('restore').title=editTpl?'範本編輯中無法使用':'回到'+((sg.origin||{}).name||'起始站位');
 }
+/* 跟隨編排畫面：目前編排的隊形若是備選，改顯示這首第一個演出隊形 */
+const followId=()=>{const f=form();return fidOf(f.use===false?usedForms(song())[0]:f)};
+const stepName=x=>x.count>1?`演出隊形 ${x.n+1}／${x.count}`:'';
 function renderShow(){
-  if(follow||!S.songs.some(s=>s.id===showId))showId=song().id;
-  const i=S.songs.findIndex(s=>s.id===showId),sg=S.songs[i],before=prevOf(sg),find=$('find').value.trim().toLowerCase();
-  $('showList').innerHTML=actGroups((s,n)=>`<button class="pick${s===sg?' on':''}" data-pick="${esc(s.id)}"><b>${n+1}</b><span>${esc(s.title)}</span></button>`,'尚無曲目');
-  $('showNo').textContent=[S.name,S.date,songLabel(sg)].filter(Boolean).join('　｜　')+(before&&before.act!==sg.act?'（中場休息後）':'');
-  $('showTitle').textContent=sg.title;
+  const list=steps();
+  if(follow||!list.some(x=>x.id===showId))showId=followId();
+  const i=list.findIndex(x=>x.id===showId),now_=list[i],cur=now_.song,sg=now_.layout,prior=list[i-1]||null,before=prior&&prior.layout,find=$('find').value.trim().toLowerCase();
+  $('showList').innerHTML=actGroups((s,n)=>{const mine=list.filter(x=>x.song===s);return `<button class="pick${s===cur&&mine.length<2?' on':''}" data-pick="${esc(mine[0].id)}"><b>${n+1}</b><span>${esc(s.title)}</span></button>`+(mine.length>1?`<div class="row" style="padding-left:22px">${mine.map(x=>`<button data-pick="${esc(x.id)}" class="${x.id===showId?'on':''}">演出隊形 ${x.n+1}</button>`).join('')}</div>`:'')},'尚無曲目');
+  $('showNo').textContent=[S.name,S.date,songLabel(cur),stepName(now_)].filter(Boolean).join('　｜　')+(prior&&prior.song.act!==cur.act?'（中場休息後）':'');
+  $('showTitle').textContent=cur.title;
   const mine=me&&member(me),now=mine&&whereOf(me,sg),was=mine&&before&&whereOf(me,before),moved=!!(mine&&before&&was!==now);
   const hasFront=l=>l&&Object.keys(l.front||{}).length>0;
   const fit=isPhone()&&showFit,x=stageHTML(sg,{flip,find,me:mine?me:null,origin:moved?was:null,front:hasFront(sg)||hasFront(before),fit,trim:fit&&(before||sg)}),sig=x.cols+x.html;
-  $('showZoom').textContent=showFit?'放大':'看全台';$('showJump').innerHTML=jumpOptions(sg.id);
-  const changed=shownId!==null&&shownId!==sg.id,from=changed&&S.songs.find(s=>s.id===shownId);
+  $('showZoom').textContent=showFit?'放大':'看全台';
+  $('showJump').innerHTML=options(list.map(x=>[x.id,`${songLabel(x.song)}　${x.song.title}${x.count>1?'（'+stepName(x)+'）':''}`]),showId);
+  const changed=shownId!==null&&shownId!==showId,from=changed&&(list.find(x=>x.id===shownId)||{}).layout;
   if(sig!==shownSig||changed){
     $('showStage').parentElement.querySelectorAll('.fly').forEach(f=>f.remove());
     putStage($('showStage'),x);shownSig=sig;
     if(from)animate($('showStage'),movesBetween(from,sg));
   }
-  shownId=sg.id;
+  shownId=showId;
   centreScroll($('showStage'));
   drawArrows($('showStage'),moved&&was&&now?[{m:mine,from:was,to:now}]:[]);
-  $('myText').textContent=!mine?'點台上自己的名字，就會顯示你從上一首走過來的路線。':`${mine.name}：`+(!before?(now?'第一首站 '+posText(now):'第一首不在台上'):moved?`${was?posText(was):'台下'} → ${now?posText(now):'下台'}`:now?'位置不變，'+posText(now):'本曲不在台上');
+  $('myText').textContent=!mine?'點台上自己的名字，就會顯示你從上一個站位走過來的路線。':`${mine.name}：`+(!before?(now?'第一首站 '+posText(now):'第一首不在台上'):moved?`${was?posText(was):'台下'} → ${now?posText(now):'下台'}`:now?'位置不變，'+posText(now):'本曲不在台上');
   $('meClear').hidden=!mine;
   $('frontTop').hidden=!flip;$('frontBot').hidden=flip;
-  $('prev').disabled=i===0;$('next').disabled=i===S.songs.length-1;
+  $('prev').disabled=i===0;$('next').disabled=i===list.length-1;
   $('showLegend').innerHTML=legendHTML(sg);$('playAll').textContent=tour?'■ 停止播放':'▶ 連續播放整場';
   $('follow').className=follow?'on':'';$('flip').className=flip?'on':'';
-  $('showNote').textContent=sg.note.trim()||'這首沒有備註';
+  $('showNote').textContent=cur.note.trim()||'這首沒有備註';
 }
 function setMe(id){me=id;try{id?localStorage.setItem('choirMe',id):localStorage.removeItem('choirMe')}catch(e){}render()}
 
@@ -1075,7 +1235,7 @@ $('fMore').onclick=()=>{if(S.frontRows>=6)return toast('前區最多 6 排');com
 $('fFewer').onclick=()=>{
   if(S.frontRows<=1)return toast('前區至少保留 1 排');
   const last=S.frontRows-1;
-  if(allLayouts().some(l=>Object.keys(l.front).some(k=>+k.split(':')[1]>=last)))return toast(`前區${S.frontRows} 還有人或項目（含其他曲目或已儲存站位），請先移開`);
+  if(allLayouts().some(l=>Object.keys(l.front).some(k=>+k.split(':')[1]>=last)))return toast(`前區${S.frontRows} 還有人或項目（含其他曲目或範本），請先移開`);
   commit(()=>S.frontRows--);
 };
 ['editNote'].forEach(i=>{
@@ -1103,7 +1263,7 @@ function deleteMember(id){
   const m=member(id);if(!m)return;
   if(sel===id)sel=null;
   commit(()=>{allLayouts().forEach(s=>{for(const k in s.seats)if(s.seats[k]===id)delete s.seats[k];for(const k in s.front)if(s.front[k].m===id)delete s.front[k];delete s.marks[id];delete s.pitch[id]});S.members=S.members.filter(x=>x.id!==id)});
-  toast(`已刪除 ${m.name}，按「復原」可救回`);
+  toast(`已刪除 ${m.name}，按「上一步」可救回`);
 }
 $('roster').addEventListener('click',e=>{
   const a=e.target.closest('[data-addbtn]'),d=e.target.closest('[data-del]');
@@ -1118,7 +1278,7 @@ function confirmTap(btn,fn){
   const t=btn.textContent;btn.dataset.sure=1;btn.textContent='再按一次確認';
   setTimeout(()=>{if(btn.dataset.sure){delete btn.dataset.sure;btn.textContent=t}},2500);
 }
-const emptySong=()=>({id:uid(),title:'新曲目',act:1,note:'',seats:{},front:{},marks:{},pitch:{}});
+const emptySong=()=>{const id=uid();return{id,fid:id,title:'新曲目',act:1,note:'',use:true,alts:[],seats:{},front:{},marks:{},pitch:{},origin:{name:'空白站位',seats:{},front:{},marks:{},pitch:{}}}};
 let danger=null;
 function askDanger(o){
   danger=o;$('dgTitle').textContent=o.title;$('dgBody').textContent=o.body;$('dgAsk').textContent=`請輸入「${o.word}」才能繼續`;
@@ -1126,38 +1286,100 @@ function askDanger(o){
 }
 $('dgInput').oninput=()=>$('dgGo').disabled=$('dgInput').value.trim()!==danger.word;
 $('dangerForm').addEventListener('submit',e=>{e.preventDefault();if($('dgInput').value.trim()!==danger.word)return;$('dangerDlg').close();danger.fn()});
-const summary=(d=S)=>`「${d.name||'我的音樂會'}」的 ${(d.members||[]).length} 位團員、${(d.songs||[]).length} 首曲目、${(d.templates||[]).length} 個已儲存站位`;
-$('wipe').onclick=()=>askDanger({title:'清空名單與曲目',body:`將清除${summary()}，包含站位、標記與指揮備註。清空後，在離開這場音樂會或關閉頁面之前，可按「復原」救回。`,word:'清空',go:'確定清空',fn:()=>{
-  sel=editTpl=null;commit(()=>{const sg=emptySong();S.members=[];S.templates=[];S.frontRows=1;S.songs=[sg];S.current=sg.id});toast('已清空，按「復原」可救回');
+const summary=(d=S)=>`「${d.name||'我的音樂會'}」的 ${(d.members||[]).length} 位團員、${(d.songs||[]).length} 首曲目、${(d.templates||[]).length} 個範本`;
+$('wipe').onclick=()=>askDanger({title:'清空名單與曲目',body:`將清除${summary()}，包含站位、標記與指揮備註。清空後，在離開這場音樂會或關閉頁面之前，可按「上一步」救回。`,word:'清空',go:'確定清空',fn:()=>{
+  sel=editTpl=null;commit(()=>{const sg=emptySong();S.members=[];S.templates=[];S.frontRows=1;S.songs=[sg];S.current=sg.id});toast('已清空，按「上一步」可救回');
 }});
 $('concerts').addEventListener('click',e=>{
   const b=e.target.closest('[data-go]');if(!b)return;
   const id=b.closest('[data-file]').dataset.file,f=fileList().find(x=>x.id===id),a=b.dataset.go;
   if(a==='link')return copyLink(id,f.name);
   pin=null;
-  if(a==='edit')return askPass(()=>{if(id!==fileId)switchFile(id);go('edit')});
-  if(a==='del')return askDanger({title:'刪除這場音樂會',body:`將永久刪除${summary(f.data)}。刪除後無法復原，建議先下載備份檔。`,word:'刪除',go:'永久刪除',data:f.data,fn:()=>deleteFile(id)});
+  if(a==='edit')return enter(()=>{if(id!==fileId)switchFile(id);go('edit')});
+  if(a==='del')return enter(()=>askDanger({title:'刪除這場音樂會',body:`將永久刪除${summary(f.data)}。刪除後無法復原，建議先下載備份檔。`,word:'刪除',go:'永久刪除',data:f.data,fn:()=>deleteFile(id)}));
   if(id!==fileId)switchFile(id);
   go(a);
 });
 $('toHome').onclick=()=>{stopTour();go('home')};
 $('fileName').onchange=e=>{const v=e.target.value.trim();e.target.blur();if(v)commit(()=>S.name=v.slice(0,40));else render()};
 $('fileDate').onchange=e=>{const v=e.target.value;commit(()=>S.date=v)};
-$('newFile').onclick=()=>askPass(openNewFile);
+$('newFile').onclick=()=>enter(openNewFile);
+let nfPick=new Set(),nfSources=[];
+const tkey=(f,t)=>f+'|'+t;
 function openNewFile(){
-  $('nfName').value='';$('nfDate').value='';$('nfFrom').value='roster';$('nfErr').textContent='';$('nfBaseBox').hidden=false;
-  $('nfBase').innerHTML=options(fileList().map(f=>[f.id,f.name+(f.date?'　'+f.date:'')]),fileId);
-  $('fileDlg').showModal();$('nfName').focus();
-};
-$('nfFrom').onchange=()=>$('nfBaseBox').hidden=$('nfFrom').value==='blank';
+  nfSources=fileList().map(f=>({id:f.id,name:f.name,date:f.date,data:clean(f.id===fileId?S:f.data)}));
+  $('nfName').value='';$('nfDate').value='';$('nfFrom').value='history';$('nfErr').textContent='';
+  const label=f=>f.name+(f.date?'　'+f.date:'');
+  $('nfBase').innerHTML=options(nfSources.map(f=>[f.id,label(f)]),fileId);
+  $('nfRoster').innerHTML=options([...nfSources.map(f=>[f.id,`${label(f)}（${f.data.members.length} 位）`]),['','不帶名單']],fileId);
+  nfDefaults();nfShow();$('fileDlg').showModal();$('nfName').focus();
+}
+function nfDefaults(){const f=nfSources.find(x=>x.id===$('nfRoster').value);nfPick=new Set(f?f.data.templates.map(t=>tkey(f.id,t.id)):[]);renderHistory()}
+function nfShow(){const v=$('nfFrom').value;$('nfBaseBox').hidden=v!=='copy';$('nfHist').hidden=v!=='history'}
+/* 範本裡有幾個人不在所選名單（用姓名比對） */
+function missingNames(src,t,roster){
+  if(!roster||roster.id===src.id)return 0;
+  const have=new Set(roster.data.members.map(m=>m.name)),ids=new Set([...Object.values(t.seats),...Object.values(t.front).map(v=>v.m).filter(Boolean)]);
+  return[...ids].filter(id=>{const m=src.data.members.find(x=>x.id===id);return m&&!have.has(m.name)}).length;
+}
+function renderHistory(){
+  const roster=nfSources.find(x=>x.id===$('nfRoster').value);
+  $('nfTpls').innerHTML=nfSources.filter(f=>f.data.templates.length).map(f=>`<div class="muted">${esc(f.name)}</div>`+f.data.templates.map(t=>{const k=tkey(f.id,t.id),n=Object.keys(t.seats).length,miss=missingNames(f,t,roster);return `<div class="tplpick"><input type="checkbox" data-pickt="${esc(k)}"${nfPick.has(k)?' checked':''} aria-label="帶入範本 ${esc(t.name)}"><input data-rent="${esc(k)}" value="${esc(t.name)}" maxlength="30" aria-label="範本名稱"><small>${n} 人${miss?`，${miss} 人不在名單`:''}</small></div>`}).join('')).join('')||'<div class="muted">還沒有任何音樂會存過範本。在編排畫面按「另存為範本」後，就會出現在這裡。</div>';
+}
+/* 改名直接寫回範本所屬的那一場 */
+async function renameTemplate(fid,tid,name){
+  if(fid===fileId){if(!ready||!writable)throw 0;commit(()=>S.templates.find(t=>t.id===tid).name=name);return}
+  const f=fileList().find(x=>x.id===fid),data=clone(f.data);data.templates.find(t=>t.id===tid).name=name;
+  if(db){await write(db.doc('choir/'+fid),data);const mine=files.find(x=>x.id===fid);if(mine)mine.data=data}else{lf.files[fid]=data;persist()}
+}
+$('nfTpls').addEventListener('change',async e=>{
+  const x=e.target,k=x.dataset.pickt;
+  if(k)return void(x.checked?nfPick.add(k):nfPick.delete(k));
+  if(!x.dataset.rent)return;
+  const[fid,tid]=x.dataset.rent.split('|'),f=nfSources.find(v=>v.id===fid),t=f.data.templates.find(v=>v.id===tid),name=x.value.trim().slice(0,30),old=t.name;
+  if(!name||name===old){x.value=old;return}
+  if(f.data.templates.some(v=>v!==t&&v.name===name)){x.value=old;return $('nfErr').textContent='同一場音樂會裡已有同名範本'}
+  try{await renameTemplate(fid,tid,name);t.name=name;$('nfErr').textContent='';toast(`範本已改名為「${name}」`)}
+  catch(err){x.value=old;$('nfErr').textContent='改名失敗，請確認你有編輯權限'}
+});
+$('nfTpls').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.dataset.rent){e.preventDefault();e.target.blur()}});
+$('nfRoster').onchange=nfDefaults;
+$('nfFrom').onchange=nfShow;
+/* 用歷史資料組出新音樂會：名單取自所選場次，範本依姓名對到新名單，舞台大小取能放下全部範本的尺寸 */
+function fromHistory(){
+  const roster=nfSources.find(x=>x.id===$('nfRoster').value),chosen=[];
+  nfSources.forEach(f=>f.data.templates.forEach(t=>{if(nfPick.has(tkey(f.id,t.id)))chosen.push({f,t})}));
+  const first=roster||(chosen[0]&&chosen[0].f),d=first?first.data:{half:7,risers:3,extra:1,frontRows:1};
+  let half=d.half,risers=d.risers,frontRows=d.frontRows,lost=0;const extra=d.extra,members=roster?clone(roster.data.members):[],names=[];
+  const templates=chosen.map(({f,t})=>{
+    half=Math.max(half,f.data.half);risers=Math.max(risers,f.data.risers);
+    const map=id=>{
+      if(roster&&roster.id===f.id)return id;
+      const m=f.data.members.find(x=>x.id===id);if(!m)return null;
+      let hit=members.find(x=>x.name===m.name);
+      if(!hit&&!roster){hit={...m,id:members.some(x=>x.id===m.id)?uid():m.id};members.push(hit)}
+      return hit?hit.id:null;
+    };
+    const seats={},front={},marks={},pitch={};
+    Object.entries(t.seats).forEach(([k,id])=>{const n=map(id),{r,o}=pos(k);if(n)seats[r+':'+(offsetRow(r)?o+extra-f.data.extra:o)]=n;else lost++});
+    Object.entries(t.front).forEach(([k,v])=>{if(v.m){const n=map(v.m);if(!n)return lost++;front[k]={...v,m:n}}else front[k]={...v};frontRows=Math.max(frontRows,+k.split(':')[1]+1)});
+    [[t.marks,marks],[t.pitch,pitch]].forEach(([from,to])=>Object.entries(from).forEach(([id,v])=>{const n=map(id);if(n)to[n]=v}));
+    let name=t.name;if(names.includes(name))name=(name+'（'+f.name+'）').slice(0,30);names.push(name);
+    return{id:uid(),name,seats,front,marks,pitch};
+  });
+  const sg=emptySong();
+  return{lost,data:{v:3,half,risers,extra,frontRows,members,templates,songs:[sg],current:sg.id}};
+}
 $('fileForm').addEventListener('submit',e=>{
   e.preventDefault();
   const name=$('nfName').value.trim().slice(0,40);if(!name)return $('nfErr').textContent='請輸入音樂會名稱';
-  const from=$('nfFrom').value,base=fileList().find(f=>f.id===$('nfBase').value),data=clone(base&&base.id!==fileId?clean(base.data):S);
-  if(from!=='copy'){const sg=emptySong();data.songs=[sg];data.current=sg.id}
-  if(from==='blank'){data.members=[];data.templates=[];data.frontRows=1;data.risers=3;data.half=6;data.extra=1}
-  data.name=name;data.date=$('nfDate').value;
-  $('fileDlg').close();createFile(data).then(ok=>{if(ok)toast(`已建立「${name}」`)});
+  const from=$('nfFrom').value;let data,lost=0;
+  if(from==='history')({data,lost}=fromHistory());
+  else if(from==='copy')data=clone(nfSources.find(f=>f.id===$('nfBase').value).data);
+  else{const sg=emptySong();data={v:3,half:7,risers:3,extra:1,frontRows:1,members:[],templates:[],songs:[sg],current:sg.id}}
+  if(data.templates.length>30)return $('nfErr').textContent='最多帶入 30 個範本，請取消勾選一些';
+  data.name=name;data.date=$('nfDate').value;delete data.form;
+  $('fileDlg').close();createFile(data).then(ok=>{if(ok)toast(`已建立「${name}」${lost?`（範本有 ${lost} 個位置的團員不在名單，未帶入）`:''}`)});
 });
 let downloads=null;
 if(window.claude)window.claude.use('downloads').then(d=>{downloads=d;document.body.classList.toggle('nodl',!d)},()=>{});
@@ -1172,7 +1394,8 @@ const backup=(d=S)=>saveFile('json',JSON.stringify(d,null,1),'application/json',
 const PART_FILL=[['FBDBE4','8C1D42'],['FDEBC4','7A4D00'],['CDEEE6','0C5C4D'],['D8E3FB','1F4290']];
 /* 樣式順序同時是 Excel 的樣式編號（從 3 開始是有底色的格子） */
 const LOOKS={label:['FFFFFF','1C2230',1],empty:['F6F7F9','8A90A0',0],p0:[...PART_FILL[0],0],p1:[...PART_FILL[1],0],p2:[...PART_FILL[2],0],p3:[...PART_FILL[3],0],role:['1C2230','FFFFFF',0]};
-function sheetModel(sg){
+function sheetModel(x){
+  const sg=x.layout;
   const lo=S.extra>0?-2*S.half:-2*S.half-1,cols=4*S.half+3;
   const person=(id,front)=>{
     const m=member(id);if(!m)return null;
@@ -1185,7 +1408,7 @@ function sheetModel(sg){
   for(let f=0;f<S.frontRows;f++){const cells=[];for(let h=-2*S.half;h<=2*S.half;h+=2){const it=sg.front[`F:${f}:${h}`];cells.push({at:h-lo,...(it&&it.m&&person(it.m,it)||(it&&!it.m&&it.t?{lines:[it.t],look:'role'}:{lines:[''],look:'empty'}))})}rows.push({label:'前區'+(f+1),cells})}
   const names=ids=>ids.filter(member).map(id=>member(id).name).join('、')||'無';
   const legend=[`★ Solo：${names(Object.keys(sg.marks).filter(id=>sg.marks[id]==='Solo'))}`,`♪ 給音：${names(Object.keys(sg.pitch))}`,...Object.entries(sg.marks).filter(([id,t])=>t!=='Solo'&&member(id)).map(([id,t])=>`${customSymbol(t)} ${t}：${member(id).name}`)].join('　　');
-  return{title:`${songLabel(sg)}　${sg.title}`,sub:[S.name,S.date].filter(Boolean).join('　｜　'),legend,rows,cols,note:sg.note.trim()};
+  return{title:`${songLabel(x.song)}　${x.song.title}${x.count>1?'　'+stepName(x):''}`,sub:[S.name,S.date].filter(Boolean).join('　｜　'),legend,rows,cols,note:x.song.note.trim()};
 }
 const utf8=t=>new TextEncoder().encode(t);
 function crc32(b){let c=~0;for(let i=0;i<b.length;i++){c^=b[i];for(let k=0;k<8;k++)c=c>>>1^(0xEDB88320&-(c&1))}return~c>>>0}
@@ -1225,7 +1448,8 @@ function sheetXML(m){
 }
 function xlsx(songs){
   const used=new Set();
-  const names=songs.map(sg=>{const base=`${sg.act===1?'上':'下'}${S.songs.filter(s=>s.act===sg.act).indexOf(sg)+1} ${sg.title}`.replace(/[\[\]:*?\/\\'\u0000-\u001F]/g,' ').slice(0,28).trim();let n=base,i=2;while(used.has(n.toLowerCase()))n=base+' '+i++;used.add(n.toLowerCase());return n});
+  const pages=steps().filter(x=>songs.includes(x.song));
+  const names=pages.map(x=>{const sg=x.song,base=`${sg.act===1?'上':'下'}${S.songs.filter(s=>s.act===sg.act).indexOf(sg)+1}${x.count>1?'-'+(x.n+1):''} ${sg.title}`.replace(/[\[\]:*?\/\\'\u0000-\u001F]/g,' ').slice(0,28).trim();let n=base,i=2;while(used.has(n.toLowerCase()))n=base+' '+i++;used.add(n.toLowerCase());return n});
   const font=(color,bold,size=11)=>`<font>${bold?'<b/>':''}<sz val="${size}"/><color rgb="FF${color}"/><name val="Microsoft JhengHei"/></font>`;
   const looks=Object.values(LOOKS);
   const xf=(f,fill,border,h='center',v='center')=>`<xf numFmtId="0" fontId="${f}" fillId="${fill}" borderId="${border}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="${v}" wrapText="1"/></xf>`;
@@ -1233,12 +1457,12 @@ function xlsx(songs){
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="${looks.length+3}">${font('1C2230')}${font('1C2230',1,16)}${font('1C2230')}${looks.map(l=>font(l[1],l[2])).join('')}</fonts><fills count="${looks.length+2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${looks.map(l=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${l[0]}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${side('left')}${side('right')}${side('top')}${side('bottom')}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${looks.length+4}">${xf(0,0,0)}${xf(1,0,0,'left')}${xf(2,0,0,'left')}${looks.map((l,i)=>xf(i+3,i?i+2:0,i?1:0)).join('')}${xf(2,0,1,'left','top')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',T='application/vnd.openxmlformats-officedocument.spreadsheetml.';
   return zip([
-    ['[Content_Types].xml',`${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${T}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${T}styles+xml"/>${songs.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${T}worksheet+xml"/>`).join('')}</Types>`],
+    ['[Content_Types].xml',`${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${T}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${T}styles+xml"/>${pages.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${T}worksheet+xml"/>`).join('')}</Types>`],
     ['_rels/.rels',`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
     ['xl/workbook.xml',`${H}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${names.map((n,i)=>`<sheet name="${xml(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
-    ['xl/_rels/workbook.xml.rels',`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${songs.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${songs.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/_rels/workbook.xml.rels',`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${pages.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${pages.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
     ['xl/styles.xml',styles],
-    ...songs.map((sg,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheetXML(sheetModel(sg))])
+    ...pages.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheetXML(sheetModel(x))])
   ]);
 }
 const PDF_FONT='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
@@ -1294,14 +1518,14 @@ function pdfBlob(canvases){
   return new Blob(chunks);
 }
 async function pdf(songs){
-  const models=songs.map(sheetModel),text=JSON.stringify(models)+'觀眾席／指揮備註前區合唱台地面層Center';
+  const models=steps().filter(x=>songs.includes(x.song)).map(sheetModel),text=JSON.stringify(models)+'觀眾席／指揮備註前區合唱台地面層Center';
   /* 中文字型分段下載，先把用到的字載好；太慢就改用裝置內建字型 */
   try{await Promise.race([Promise.all([400,700].map(w=>document.fonts.load(`${w} 24px "Noto Sans TC"`,text))),new Promise(r=>setTimeout(r,5000))])}catch(e){}
   return pdfBlob(models.flatMap(drawPages));
 }
 let picked=new Set();
 function renderPick(){
-  $('dlSongs').innerHTML=[1,2].map(a=>{const list=S.songs.filter(s=>s.act===a);return list.length?`<div class="muted">${ACTS[a]}</div>`+list.map((s,i)=>`<label class="check"><input type="checkbox" value="${esc(s.id)}"${picked.has(s.id)?' checked':''}><span>${i+1}. ${esc(s.title)}</span></label>`).join(''):''}).join('');
+  $('dlSongs').innerHTML=[1,2].map(a=>{const list=S.songs.filter(s=>s.act===a);return list.length?`<div class="muted">${ACTS[a]}</div>`+list.map((s,i)=>`<label class="check"><input type="checkbox" value="${esc(s.id)}"${picked.has(s.id)?' checked':''}><span>${i+1}. ${esc(s.title)}${usedForms(s).length>1?`（${usedForms(s).length} 個隊形）`:''}</span></label>`).join(''):''}).join('');
   syncPick();
 }
 function syncPick(){
@@ -1323,9 +1547,8 @@ $('copyLinkBtn').onclick=()=>copyLink(fileId,S.name);
 $('lockForm').addEventListener('submit',e=>{
   e.preventDefault();
   if($('passInput').value!==PASSCODE){$('passErr').textContent='密碼不正確';return $('passInput').select()}
-  setLock(true);$('lockDlg').close();const f=afterUnlock;afterUnlock=null;render();if(f)f();
+  unlocked=true;$('lockDlg').close();const f=afterUnlock;afterUnlock=null;render();if(f)f();
 });
-$('lockBtn').onclick=()=>{setLock(false);stopTour();go(view==='show'?'show':'home')};
 $('dlAll').onchange=e=>{picked=new Set(e.target.checked?S.songs.map(s=>s.id):[]);renderPick()};
 $('dlSongs').onchange=e=>{e.target.checked?picked.add(e.target.value):picked.delete(e.target.value);syncPick()};
 $('dlJson').onclick=()=>{$('dlDlg').close();backup()};
@@ -1339,7 +1562,7 @@ $('dlForm').addEventListener('submit',async e=>{
     else await saveFile('pdf',await pdf(songs),'application/pdf',S,suffix);
   }catch(x){console.error(x);toast('檔案製作失敗，請少選幾首再試一次')}
 });
-$('openFileBtn').onclick=()=>askPass(()=>$('fileInput').click());
+$('openFileBtn').onclick=()=>enter(()=>$('fileInput').click());
 $('fileInput').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   let data=null;
@@ -1351,7 +1574,23 @@ $('fileInput').onchange=async e=>{
 $('mOne').onclick=()=>{mode='one';render()};
 $('mPart').onclick=()=>{mode='part';render()};
 $('undo').onclick=()=>{if(hist.length&&writable){S=JSON.parse(hist.pop());save();render()}};
-$('clear').onclick=()=>{const l=target();if(!Object.keys(l.seats).length&&!Object.keys(l.front).length)return;commit(()=>{l.seats={};l.front={}});toast('舞台與前區（含自訂項目）已清空，按「復原」可還原')};
+/* 範本存下之後團員或舞台可能變動：只放回仍在名單上、仍在舞台範圍內的位置 */
+function fromOrigin(o){
+  const l=copyLayout(o);let lost=0;
+  Object.entries(l.seats).forEach(([k,id])=>{const{r,o:h}=pos(k);if(!member(id)||!inside(r,h)){if(member(id))lost++;delete l.seats[k]}});
+  Object.entries(l.front).forEach(([k,v])=>{const[,r,h]=k.split(':').map(Number);if(v.m&&!member(v.m))delete l.front[k];else if(r>=S.frontRows||Math.abs(h)>2*S.half){lost++;delete l.front[k]}});
+  return{l,lost};
+}
+const stable=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+$('restore').onclick=()=>{
+  if(editTpl||!ready||!writable)return;
+  const f=form(),o=f.origin;if(!o)return;
+  const{l,lost}=fromOrigin(o);
+  if(stable(l)===stable(copyLayout(f)))return toast(`目前就是${o.name}，沒有需要復原的變更`);
+  sel=selFrom=null;commit(()=>Object.assign(f,l));
+  toast(`已復原成${o.name}${lost?`（${lost} 個位置超出目前舞台，未放回）`:''}，按「上一步」可取消`);
+};
+$('clear').onclick=()=>{const l=target();if(!Object.keys(l.seats).length&&!Object.keys(l.front).length)return;commit(()=>{l.seats={};l.front={}});toast('舞台與前區（含自訂項目）已清空，按「上一步」可還原')};
 $('unsel').onclick=()=>{sel=selFrom=null;render()};
 $('offStage').onclick=()=>{const d=selFrom?{from:selFrom}:{id:sel};sel=selFrom=null;commit(()=>remove(d))};
 $('rosterBtn').onclick=()=>{rosterOpen=!rosterOpen;render()};
@@ -1359,31 +1598,34 @@ $('rosterClose').onclick=()=>{rosterOpen=false;render()};
 $('songFold').onclick=()=>{songsOpen=!songsOpen;render()};
 $('editZoom').onclick=()=>{editFit=!editFit;recentre();render()};
 $('showZoom').onclick=()=>{showFit=!showFit;shownSig='';recentre();render()};
-function openSong(id){sel=selFrom=null;editTpl=null;S.current=id;if(writable&&ready)save();render()}
+function openSong(id){sel=selFrom=null;editTpl=null;S.current=id;delete S.form;if(writable&&ready)save();render()}
+const stepSong=d=>{const next=S.songs[S.songs.indexOf(song())+d];if(next)openSong(next.id)};
+$('songPrev').onclick=()=>stepSong(-1);$('songNext').onclick=()=>stepSong(1);
+$('partJump').onclick=e=>{const b=e.target.closest('[data-jump]');if(!b)return;const part=document.querySelectorAll('#roster .part')[+b.dataset.jump],box=$('rosterPanel');if(part)box.scrollTo({top:box.scrollTop+part.getBoundingClientRect().top-box.getBoundingClientRect().top-64,behavior:'smooth'})};
 $('songJump').onchange=e=>{const id=e.target.value;e.target.blur();if(S.songs.some(s=>s.id===id))openSong(id)};
 $('showJump').onchange=e=>{const id=e.target.value;e.target.blur();stopTour();follow=false;showId=id;render()};
 const fits=c=>allLayouts().every(s=>Object.keys(s.seats).every(k=>{const{r,o}=pos(k);return inside(r,o,c)})&&Object.keys(s.front).every(k=>Math.abs(+k.split(':')[2])<=2*c.half));
 $('narrow').onclick=()=>{
   if(S.half<=6)return toast('每排最少 13 格');
-  if(!fits({...S,half:S.half-1}))return toast('最外側還有人（含其他曲目或已儲存站位），請先移開');
+  if(!fits({...S,half:S.half-1}))return toast('最外側還有人（含其他曲目或範本），請先移開');
   commit(()=>S.half--);
 };
 $('wide').onclick=()=>{if(S.half<10)commit(()=>S.half++)};
 $('more').onclick=()=>{if(S.risers>=8)return toast('最多 8 層合唱台');commit(()=>S.risers++)};
 $('fewer').onclick=()=>{
   if(S.risers<=1)return toast('至少保留 1 層合唱台');
-  if(!fits({...S,risers:S.risers-1}))return toast(`合唱台${S.risers} 還有人（含其他曲目或已儲存站位），請先移開`);
+  if(!fits({...S,risers:S.risers-1}))return toast(`合唱台${S.risers} 還有人（含其他曲目或範本），請先移開`);
   commit(()=>S.risers--);
 };
 $('shift').onclick=()=>commit(()=>{
   S.extra=-S.extra;
-  allLayouts().forEach(s=>s.seats=Object.fromEntries(Object.entries(s.seats).map(([k,id])=>{const{r,o}=pos(k);return[r+':'+(offsetRow(r)?o+2*S.extra:o),id]})));
+  [...allLayouts(),...S.songs.flatMap(formsOf).map(f=>f.origin).filter(Boolean)].forEach(s=>s.seats=Object.fromEntries(Object.entries(s.seats).map(([k,id])=>{const{r,o}=pos(k);return[r+':'+(offsetRow(r)?o+2*S.extra:o),id]})));
 });
 const copyLayout=l=>clone({seats:l.seats,front:l.front,marks:l.marks,pitch:l.pitch});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('openAdd').onclick=()=>{
   $('newSong').value='';$('addErr').textContent='';
-  $('startFrom').innerHTML=options([['copy','沿用目前畫面的站位（不含標示）'],['blank','空白'],...S.templates.map(x=>[x.id,'已儲存：'+x.name])],'copy');
+  $('startFrom').innerHTML=options([['copy','沿用目前畫面的站位（不含標示）'],['blank','空白'],...S.templates.map(x=>[x.id,'範本：'+x.name])],'copy');
   $('addDlg').showModal();$('newSong').focus();
 };
 $('addForm').addEventListener('submit',e=>{
@@ -1393,54 +1635,64 @@ $('addForm').addEventListener('submit',e=>{
   const layout=from==='blank'?{seats:{},front:{},marks:{},pitch:{}}:copyLayout(t||target());
   if(from==='copy'){layout.marks={};layout.pitch={}}
   $('addDlg').close();
-  commit(()=>{const id=uid();S.songs.push({id,title:title.slice(0,60),act,note:'',...layout});byAct(S.songs);S.current=id;editTpl=null;sel=null;fold[act]=false});
+  const origin={name:t?`範本「${t.name}」`:from==='blank'?'空白站位':'新增時沿用的站位',...clone(layout)};
+  commit(()=>{const id=uid();S.songs.push({id,fid:id,title:title.slice(0,60),act,note:'',use:true,alts:[],...layout,origin});byAct(S.songs);S.current=id;delete S.form;editTpl=null;sel=null;fold[act]=false});
 });
 const sameName=()=>S.templates.find(t=>t.name===$('tplName').value.trim().slice(0,30));
-function saveHint(){const d=sameName();$('saveErr').textContent=d?'已經有同名站位，儲存會覆蓋它':'';$('saveGo').textContent=d?'覆蓋儲存':'儲存'}
+function saveHint(){const d=sameName();$('saveErr').textContent=d?'已經有同名範本，儲存會覆蓋它':'';$('saveGo').textContent=d?'覆蓋儲存':'儲存'}
 $('saveBtn').onclick=()=>{
-  const t=target();$('tplName').value=editTpl?(t.name+' 副本').slice(0,30):t.title;$('saveTitle').textContent=editTpl?'另存新站位':'儲存站位';saveHint();
+  const t=target();$('tplName').value=editTpl?(t.name+' 副本').slice(0,30):[song().title,formName(song(),t)].filter(Boolean).join(' ');saveHint();
   $('saveDlg').showModal();$('tplName').focus();$('tplName').select();
 };
 $('tplName').oninput=saveHint;
+/* 修改本來就會自動儲存；這顆按鈕立即存檔並回報結果 */
+$('saveNow').onclick=async()=>{
+  if(!ready||!writable)return;
+  const b=$('saveNow');b.textContent='儲存中…';
+  if(db){clearTimeout(timer);while(saving)await new Promise(r=>setTimeout(r,100));dirty=true;await flush()}else save();
+  b.textContent='儲存';
+  const time=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false});
+  toast(!writable?'無法儲存：你只有觀看權限':db&&dirty?'儲存失敗，稍後會自動重試':`已儲存目前的編排（${time}）`);
+};
 $('saveForm').addEventListener('submit',e=>{
   e.preventDefault();
   const name=$('tplName').value.trim().slice(0,30),old=sameName();
-  if(!name)return $('saveErr').textContent='請輸入站位名稱';
-  if(!old&&S.templates.length>=30)return $('saveErr').textContent='最多儲存 30 個站位，請先刪除不用的';
+  if(!name)return $('saveErr').textContent='請輸入範本名稱';
+  if(!old&&S.templates.length>=30)return $('saveErr').textContent='最多儲存 30 個範本，請先刪除不用的';
   $('saveDlg').close();
   commit(()=>{const data=copyLayout(target());if(old)Object.assign(old,data);else S.templates.push({id:uid(),name,...data});fold.saved=false});
-  toast(`已儲存站位「${name}」`);
+  toast(`已另存為範本「${name}」`);
 });
 $('tpls').addEventListener('click',e=>{
   if(e.target.closest('[data-fold]'))return toggleFold('saved');
   const b=e.target.closest('[data-t]');if(!b)return;
   const id=b.closest('[data-tpl]').dataset.tpl,t=S.templates.find(x=>x.id===id),a=b.dataset.t;
-  if(a==='open'){editTpl=id;sel=selFrom=null;render();$('banner').scrollIntoView({block:'start'})}
-  else if(a==='use'){commit(()=>Object.assign(song(),copyLayout(t)));toast(`已套用「${t.name}」，按「復原」可還原`)}
+  if(a==='open'){editTpl=id;sel=selFrom=null;if(isPhone())songsOpen=false;render();$('banner').scrollIntoView({block:'start'})}
+  else if(a==='use'){commit(()=>Object.assign(form(),copyLayout(t),{origin:{name:`範本「${t.name}」`,...copyLayout(t)}}));toast(`已套用「${t.name}」，按「上一步」可還原`)}
   else confirmTap(b,()=>commit(()=>S.templates=S.templates.filter(x=>x.id!==id)));
 });
 $('backSong').onclick=()=>{editTpl=null;sel=selFrom=null;render()};
-$('tplTitle').onchange=e=>{const v=e.target.value.trim().slice(0,30);e.target.blur();if(!v||S.templates.some(t=>t.name===v&&t.id!==editTpl)){if(v)toast('已有同名站位');return render()}commit(()=>target().name=v)};
+$('tplTitle').onchange=e=>{const v=e.target.value.trim().slice(0,30);e.target.blur();if(!v||S.templates.some(t=>t.name===v&&t.id!==editTpl)){if(v)toast('已有同名範本');return render()}commit(()=>target().name=v)};
 function setMark(text){const id=sel;if(!id)return;commit(()=>{if(text)target().marks[id]=text;else{delete target().marks[id];delete target().pitch[id]}})}
 $('markBtn').onclick=()=>{const v=$('markText').value.trim().slice(0,6);if(!v)return toast('請先輸入標示文字');$('markText').value='';setMark(v)};
 $('unmark').onclick=()=>setMark('');
-$('cmpSel').onchange=e=>{cmpId=e.target.value;e.target.blur();render()};
-$('editPlay').onclick=()=>{const ref=compareWith();playMoves($('stage'),ref?ref.layout:editTpl?null:prevOf(song()),target())};
+$('cmpSel').onchange=e=>{cmpId=e.target.value;e.target.blur();render();if(cmpId!=='none')$('cmpWrap').scrollIntoView({block:'nearest',behavior:'smooth'})};
+$('editPlay').onclick=()=>{const ref=compareWith();playMoves($('stage'),ref?ref.layout:editTpl?null:prevLayout(song(),form()),target())};
 $('songs').addEventListener('change',e=>{const id=e.target.dataset.title,v=e.target.value.trim();e.target.blur();if(id&&v)commit(()=>S.songs.find(s=>s.id===id).title=v.slice(0,60));else render()});
 $('songs').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.title&&!e.isComposing)e.target.blur()});
 $('songs').addEventListener('click',e=>{
   const f=e.target.closest('[data-fold]');if(f)return toggleFold(f.dataset.fold);
   const b=e.target.closest('[data-act]');if(!b)return;
   const id=b.closest('[data-song]').dataset.song,i=S.songs.findIndex(s=>s.id===id),a=b.dataset.act;
-  if(a==='open')openSong(id)
+  if(a==='open'){const fromList=isPhone()&&songsOpen;if(fromList)songsOpen=false;openSong(id);if(fromList)scrollTo(0,0)}
   else if(a==='up'||a==='down')commit(()=>{const step=a==='up'?-1:1,me=S.songs[i],other=S.songs[i+step];if(other&&other.act===me.act){S.songs[i]=other;S.songs[i+step]=me}else me.act+=step});
   else confirmTap(b,()=>commit(()=>{S.songs.splice(i,1);if(S.current===id)S.current=S.songs[Math.max(0,i-1)].id}));
 });
-function go(v){view=v;rosterOpen=false;recentre();if(v==='home')pin=null;try{history.replaceState(null,'',v==='show'?(pin&&pin===fileId?'#show-'+pin:'#display'):'#'+v)}catch(e){}render();scrollTo(0,0)}
-$('tabEdit').onclick=()=>go('edit');
+function go(v){view=v;if(v!=='edit')unlocked=false;rosterOpen=false;recentre();if(v==='home')pin=null;try{history.replaceState(null,'',v==='show'?(pin&&pin===fileId?'#show-'+pin:'#display'):'#'+v)}catch(e){}render();scrollTo(0,0)}
+$('tabEdit').onclick=()=>{if(view!=='edit')enter(()=>go('edit'))};
 $('tabShow').onclick=()=>go('show');
-addEventListener('hashchange',()=>{view=viewOf();const next=pinOf();if(next){pin=next;if(next!==fileId&&(db||(lf&&lf.files[next]))){if(db)openCloud(next);else{resetView();fileId=next;S=clean(lf.files[next])}}}render()});
-function step(n){const i=S.songs.findIndex(s=>s.id===showId)+n;if(S.songs[i]){follow=false;showId=S.songs[i].id;render()}}
+addEventListener('hashchange',()=>{view=viewOf();if(view!=='edit')unlocked=false;const next=pinOf();if(next){pin=next;if(next!==fileId&&(db||(lf&&lf.files[next]))){if(db)openCloud(next);else{resetView();fileId=next;S=clean(lf.files[next])}}}render()});
+function step(n){const list=steps(),i=list.findIndex(x=>x.id===showId)+n;if(list[i]){follow=false;showId=list[i].id;render()}}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('follow').onclick=()=>{follow=!follow;render()};
 $('flip').onclick=()=>{flip=!flip;render()};
@@ -1448,15 +1700,15 @@ $('showStage').addEventListener('click',e=>{const p=e.target.closest('[data-who]
 $('meClear').onclick=()=>setMe(null);
 $('editArrows').onclick=()=>{editArrows=!editArrows;render()};
 $('cmpClose').onclick=()=>{cmpId='none';render()};
-$('play').onclick=()=>{const sg=S.songs.find(s=>s.id===showId);playMoves($('showStage'),prevOf(sg),sg)};
+$('play').onclick=()=>{const list=steps(),i=list.findIndex(x=>x.id===showId);if(list[i])playMoves($('showStage'),list[i-1]&&list[i-1].layout,list[i].layout)};
 function stopTour(){if(tour){clearInterval(tour);tour=null;render()}}
 $('playAll').onclick=()=>{
   if(tour)return stopTour();
   follow=false;let i=0;
   const show=()=>{
-    if(!S.songs[i])return stopTour();
-    const sg=S.songs[i++];showId=sg.id;shownId=null;shownSig='';render();
-    animate($('showStage'),movesBetween(prevOf(sg)||nobody,sg),true);
+    const list=steps();if(!list[i])return stopTour();
+    const x=list[i],prior=list[i-1];i++;showId=x.id;shownId=null;shownSig='';render();
+    animate($('showStage'),movesBetween(prior?prior.layout:nobody,x.layout),true);
   };
   tour=setInterval(show,5000);show();
 };
@@ -1472,5 +1724,6 @@ render();
 connect();
 })();
 </script>
+
 </body>
 </html>
