@@ -51,7 +51,7 @@ input,textarea,select{background:var(--panel);border:1px solid var(--line);borde
 .p.hit,.chip.hit{outline:3px solid var(--accent);outline-offset:1px}
 #showStage .p[data-who]{cursor:pointer}
 .p.me{outline:4px solid var(--accent);outline-offset:1px}
-.seat.origin{border:2px dashed var(--accent)}
+.seat.origin{border:3px dashed var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
 .notetext{font-weight:400;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:clamp(14px,1.3vw,20px)}
 #myRoute{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 .lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;align-items:start}
@@ -802,16 +802,37 @@ const recentre=()=>document.querySelectorAll('.scroll').forEach(x=>delete x.data
 const INK=['--s-ink','--a-ink','--t-ink','--b-ink'];
 const cell=(stage,key)=>key&&stage.querySelector(`[data-at="${key}"]`);
 function centre(stage,key){const c=cell(stage,key);return c&&{x:c.offsetLeft+c.offsetWidth/2,y:c.offsetTop+c.offsetHeight/2}}
+/* 路線畫在格子下緣，盡量不蓋住姓名。只有一條（看自己的路線）時用大尺寸並標「起」；多條時縮小避免糊成一片 */
+const edgeOf=(stage,key,top)=>{const c=cell(stage,key);return c&&{x:c.offsetLeft+c.offsetWidth/2,y:c.offsetTop+(top?3:c.offsetHeight-3)}};
 function drawArrows(stage,list){
-  const svg=stage.nextElementSibling;
+  const svg=stage.nextElementSibling,big=list.length===1;
   svg.setAttribute('width',stage.offsetWidth);svg.setAttribute('height',stage.offsetHeight);
-  svg.innerHTML=list.map((x,i)=>{
-    const a=centre(stage,x.from),b=centre(stage,x.to);if(!a||!b)return'';
-    const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,bend=Math.min(26,len*.16);
-    const cx=(a.x+b.x)/2-dy/len*bend,cy=(a.y+b.y)/2+dx/len*bend;
-    const ex=b.x-(b.x-cx)*.14,ey=b.y-(b.y-cy)*.14,ang=Math.atan2(ey-cy,ex-cx);
-    const tip=(d)=>`${ex-9*Math.cos(ang+d)},${ey-9*Math.sin(ang+d)}`,c=`var(${INK[x.m.part]})`;
-    return `<g opacity=".8"><circle cx="${a.x}" cy="${a.y}" r="3.5" style="fill:${c}"/><path d="M${a.x} ${a.y}Q${cx} ${cy} ${ex} ${ey}" style="fill:none;stroke:${c};stroke-width:2"/><polygon points="${ex},${ey} ${tip(.45)} ${tip(-.45)}" style="fill:${c}"/></g>`}).join('');
+  const w=big?5.5:3,pulse=big&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const lines=[],starts=[];let r=big?12:6.5;
+  list.forEach(x=>{
+    const f=cell(stage,x.from),t=cell(stage,x.to);if(!f||!t)return;
+    /* 往下走用上緣、其他用下緣，箭頭才不會壓在目的地姓名上 */
+    const down=t.offsetTop-f.offsetTop>8;
+    /* 最下排同排移動、下面空間不夠時改由上緣往上繞，避免被舞台邊界切掉 */
+    const up=Math.abs(t.offsetTop-f.offsetTop)<=8&&stage.offsetHeight-f.offsetTop-f.offsetHeight<(big?44:24),v=up?-1:1;
+    const a=edgeOf(stage,x.from,down||up),b=edgeOf(stage,x.to,down||up);
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,flat=Math.abs(dy)<8,near=flat&&len<70;
+    if(big)r=near?10:12;
+    const head=big?(near?17:22):14;a.y=Math.max(a.y,r+3);
+    let c1,c2;
+    if(near){/* 只移一兩格：往下繞一個圈，起點和箭頭才分得開 */
+      const s=Math.sign(dx)||1,drop=big?54:30,out=big?20:8;c1={x:a.x-s*out,y:a.y+v*drop};c2={x:b.x+s*out,y:b.y+v*drop};
+    }else{
+      const bend=flat?Math.max(big?38:24,Math.min(52,len*.2)):Math.max(14,Math.min(30,len*.16));
+      const qx=flat?(a.x+b.x)/2:(a.x+b.x)/2-dy/len*bend,qy=flat?(up?Math.min(a.y,b.y)-bend:Math.max(a.y,b.y)+bend):(a.y+b.y)/2+dx/len*bend;
+      c1={x:a.x+(qx-a.x)*2/3,y:a.y+(qy-a.y)*2/3};c2={x:b.x+(qx-b.x)*2/3,y:b.y+(qy-b.y)*2/3};
+    }
+    const ang=Math.atan2(b.y-c2.y,b.x-c2.x),ex=b.x-head*.7*Math.cos(ang),ey=b.y-head*.7*Math.sin(ang);
+    const tip=d=>`${b.x-head*Math.cos(ang+d)},${b.y-head*Math.sin(ang+d)}`,c=`var(${INK[x.m.part]})`,d=`M${a.x} ${a.y}C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${ex} ${ey}`,pts=`${b.x},${b.y} ${tip(.5)} ${tip(-.5)}`;
+    lines.push(`<g class="route"><path d="${d}" style="fill:none;stroke:var(--panel);stroke-width:${w+4};stroke-linecap:round"/><path d="${d}" style="fill:none;stroke:${c};stroke-width:${w};stroke-linecap:round"/><polygon points="${pts}" style="fill:${c};stroke:var(--panel);stroke-width:${big?2.5:1.5};stroke-linejoin:round;paint-order:stroke"/></g>`);
+    starts.push(`<g class="start">${pulse?`<circle cx="${a.x}" cy="${a.y}" r="${r}" style="fill:none;stroke:${c};stroke-width:3"><animate attributeName="r" values="${r};${r+13}" dur="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="1.4s" repeatCount="indefinite"/></circle>`:''}<circle cx="${a.x}" cy="${a.y}" r="${r}" style="fill:${c};stroke:var(--panel);stroke-width:${big?3:2}"/>${big?`<text x="${a.x}" y="${a.y}" text-anchor="middle" dominant-baseline="central" style="fill:var(--panel);font-size:13px;font-weight:700">起</text>`:`<circle cx="${a.x}" cy="${a.y}" r="2.2" style="fill:var(--panel)"/>`}</g>`);
+  });
+  svg.innerHTML=lines.join('')+starts.join('');
 }
 function animate(stage,list,force){
   stage.parentElement.querySelectorAll('.fly').forEach(x=>x.remove());
