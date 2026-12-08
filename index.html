@@ -1128,7 +1128,7 @@ function playMoves(stage,from,to,ctx){
   animate(stage,list,true,ctx);
 }
 /* 每次進入編排畫面都要輸入密碼：離開編排畫面就失效，也不記在瀏覽器裡 */
-const enter=then=>{unlocked=false;askPass(then)};
+const enter=then=>{if(fbMode&&!viewer()){unlocked=true;return then()}unlocked=false;askPass(then)};
 function askPass(then){
   if(viewer())return;
   if(unlocked)return then();
@@ -1138,6 +1138,7 @@ function askPass(then){
   $('passInput').value='';$('passErr').textContent='';$('lockDlg').showModal();$('passInput').focus();
 }
 function render(){
+  if(fbMode&&!viewer()&&view==='edit')unlocked=true;
   if(view==='edit'&&!unlocked&&!viewer()){view='home';setTimeout(()=>askPass(()=>go('edit')))}
   document.body.classList.toggle('loading',!ready&&(!!window.claude||fbMode)&&view!=='home');
   $('loginBtn').hidden=!(fbMode&&viewer());
@@ -1150,14 +1151,14 @@ function render(){
   view==='home'?renderHome():view==='edit'?renderEdit():renderShow();
 }
 function renderHome(){
-  $('homeActions').hidden=viewer();$('homeHint').textContent=viewer()?'點「觀看」查看曲目與站位。':fbMode?'進入編排畫面、新增或刪除音樂會都需要重新輸入密碼（回到本列表後會重新鎖上）。':'進入編排畫面、新增或刪除音樂會都需要輸入密碼（回到本列表後會重新鎖上）。';
+  $('homeActions').hidden=viewer();$('homeHint').textContent=viewer()?'點「觀看」查看曲目與站位。':fbMode?'你已登入，可直接進入編排、新增或刪除音樂會。':'進入編排畫面、新增或刪除音樂會都需要輸入密碼（回到本列表後會重新鎖上）。';
   if(db&&!ready&&!files.length){$('concerts').innerHTML='<div class="muted">載入中…</div>';return}
   const can0=fileList();let list=can0,can=ready&&writable;
   /* 排序只影響列表顯示；沒有日期的排在最後 */
   if(sortMode!=='made'){const k=f=>f.date||'',dir=sortMode==='old'?1:-1;list=can0.slice().sort((a,b)=>!k(a)&&!k(b)?0:!k(a)?1:!k(b)?-1:dir*k(a).localeCompare(k(b)))}
   $('sortSel').value=sortMode;
   $('concerts').innerHTML=list.map(f=>{const d=f.data||{},n=(d.songs||[]).length,m=(d.members||[]).length;
-    return `<article class="concert${f.id===fileId?' cur':''}" data-file="${esc(f.id)}"><h3>${esc(f.name)}</h3><div class="muted">${esc(f.date||'未設定日期')}　｜　${n} 首曲目　｜　${m} 位團員</div><div class="row">${viewer()?'<button class="primary" data-go="show">觀看</button>':`<button class="primary" data-go="edit">🔒 進入編排</button><button data-go="del" style="margin-left:auto" ${can&&list.length>1?'':'disabled'} ${list.length>1?'':'title="至少要保留一場音樂會"'}>刪除</button>`}</div></article>`}).join('');
+    return `<article class="concert${f.id===fileId?' cur':''}" data-file="${esc(f.id)}"><h3>${esc(f.name)}</h3><div class="muted">${esc(f.date||'未設定日期')}　｜　${n} 首曲目　｜　${m} 位團員</div><div class="row">${viewer()?'<button class="primary" data-go="show">觀看</button>':`<button class="primary" data-go="edit">${fbMode?'進入編排':'🔒 進入編排'}</button><button data-go="del" style="margin-left:auto" ${can&&list.length>1?'':'disabled'} ${list.length>1?'':'title="至少要保留一場音樂會"'}>刪除</button>`}</div></article>`}).join('');
   $('newFile').disabled=$('openFileBtn').disabled=!can;
 }
 const foldHead=(key,name,count,drop)=>`<button type="button" class="acthead" data-fold="${key}" ${drop?`data-act-head="${key}"`:''} aria-expanded="${!fold[key]}"><span>${fold[key]?'▸':'▾'} ${name}</span><small class="muted">${count}</small></button>`;
