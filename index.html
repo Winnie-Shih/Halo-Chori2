@@ -566,7 +566,7 @@ body.fs #wings,body.fs #wingsBot{display:none}
         <button id="follow">即時編排畫面</button>
         <button id="flip">團員視角</button>
         <button id="full">全螢幕<span class="phone"> ⛶</span></button>
-        <button id="showDl">下載站位表</button><button id="showLink">複製本場網址</button>
+        <button id="showDl">下載站位表</button>
         <input id="find" placeholder="找我的名字" aria-label="找我的名字" size="10">
       </div>
       <div id="wings" hidden><div class="wing" id="wingL"></div><div class="wing" id="wingR"></div><div class="wing" id="wingN" hidden></div></div>
@@ -889,6 +889,8 @@ function makeViewer(){dropPass();readOnlyUser=true;writable=false;sel=null;$('st
 /* ---------- Firebase（GitHub Pages 單機版專用）：用 REST 讀寫 Firestore，不需要額外載入 SDK ---------- */
 const FB={apiKey:"AIzaSyCC-_kNm1a3e5dv1h1-E4kcH-w7QIrkQuE",projectId:"halostar-829d9"};
 const fbMode=!!FB&&!window.claude;
+/* 單場連結保護：用 #show-代號 直接打開的人（GitHub 版）只能看那一場的展示畫面，沒有音樂會列表、也沒有編排者登入 */
+const soloId=fbMode?pinOf():null,solo=()=>!!soloId;
 let fbAuth=null;
 const fbErr=(status,msg)=>({code:status===401||status===403?'not_granted':status===404?'not_found':status===429?'quota_exceeded':'unavailable',status,message:msg||''});
 const fbBase=()=>`https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents`;
@@ -973,6 +975,7 @@ const fbDb=(()=>{
   };
 })();
 function startCloud(){
+  if(soloId){openCloud(soloId);return}
   db.collection('choir').onSnapshot(q=>{
     files=q.docs.map(d=>{const x=d.data();return{id:d.id,name:String(x.name||'我的音樂會'),date:String(x.date||''),data:x}});
     ensureFile();if(!drag)render();
@@ -1154,11 +1157,12 @@ function render(){
   if(fbMode&&!viewer()&&view==='edit')unlocked=true;
   if(view==='edit'&&!unlocked&&!viewer()){view='home';setTimeout(()=>askPass(()=>go('edit')))}
   document.body.classList.toggle('loading',!ready&&(!!window.claude||fbMode)&&view!=='home');
-  $('loginBtn').hidden=!(fbMode&&viewer());
+  $('loginBtn').hidden=!(fbMode&&viewer())||solo();
+  if(solo()&&view!=='show'){view='show';pin=soloId}
   if(viewer()&&view==='edit')view='show';
   $('home').hidden=view!=='home';$('edit').hidden=view!=='edit';$('show').hidden=view!=='show';
   ['toHome','tabEdit','tabShow'].forEach(i=>$(i).hidden=view==='home');
-  if(viewer()){$('tabEdit').hidden=true;$('toHome').hidden=view==='home'||(!fbMode&&fileList().length<2)}
+  if(viewer()){$('tabEdit').hidden=true;$('toHome').hidden=solo()||view==='home'||(!fbMode&&fileList().length<2)}
   $('follow').hidden=!!snapAt;
   $('tabEdit').className=view==='edit'?'on':'';$('tabShow').className=view==='show'?'on':'';
   view==='home'?renderHome():view==='edit'?renderEdit():renderShow();
@@ -1405,7 +1409,6 @@ function renderShow(){
   if(sig!==shownSig||changed){
     $('showStage').parentElement.querySelectorAll('.fly').forEach(f=>f.remove());
     putStage($('showStage'),x);shownSig=sig;
-    if(from)animate($('showStage'),movesBetween(from,sg),false,prior&&shownId===prior.id?sideCtx(prior.song,cur):null);
   }
   shownId=showId;
   centreScroll($('showStage'));
@@ -1963,7 +1966,6 @@ function copyLink(id,name){
   try{navigator.clipboard.writeText(url).then(()=>toast(`已複製「${name}」的展示網址`),manual)}catch(e){manual()}
 }
 $('copyLinkBtn').onclick=()=>copyLink(fileId,S.name);
-$('showLink').onclick=()=>copyLink(fileId,S.name);
 $('lockForm').addEventListener('submit',e=>{
   e.preventDefault();
   if(fbMode)return fbLogin();
@@ -2173,10 +2175,10 @@ $('songs').addEventListener('click',e=>{
   else if(a==='up'||a==='down')commit(()=>{const step=a==='up'?-1:1,me=S.songs[i],other=S.songs[i+step];if(other&&other.act===me.act){S.songs[i]=other;S.songs[i+step]=me}else me.act+=step});
   else confirmTap(b,()=>commit(()=>{S.songs.splice(i,1);if(S.current===id)S.current=S.songs[Math.max(0,i-1)].id}));
 });
-function go(v){view=v;if(fbMode&&v!=='home')fbDb.refresh();if(v!=='edit')unlocked=false;if(v==='home')passOk=false;rosterOpen=false;recentre();if(v==='home')pin=null;try{history.replaceState(null,'',v==='show'?(pin&&pin===fileId?'#show-'+pin:'#display'):'#'+v)}catch(e){}render();scrollTo(0,0)}
+function go(v){if(solo())v='show';view=v;if(fbMode&&v!=='home')fbDb.refresh();if(v!=='edit')unlocked=false;if(v==='home')passOk=false;rosterOpen=false;recentre();if(v==='home')pin=null;try{history.replaceState(null,'',v==='show'?(pin&&pin===fileId?'#show-'+pin:'#display'):'#'+v)}catch(e){}render();scrollTo(0,0)}
 $('tabEdit').onclick=()=>{if(view==='edit')return;if(passOk&&!viewer()){unlocked=true;go('edit')}else enter(()=>go('edit'))};
 $('tabShow').onclick=()=>go('show');
-addEventListener('hashchange',()=>{view=viewOf();if(view!=='edit')unlocked=false;if(view==='home')passOk=false;const next=pinOf();if(next){pin=next;if(next!==fileId&&(db||(lf&&lf.files[next]))){if(db)openCloud(next);else{resetView();fileId=next;S=clean(lf.files[next])}}}render()});
+addEventListener('hashchange',()=>{if(solo()){if(location.hash!=='#show-'+soloId)try{history.replaceState(null,'','#show-'+soloId)}catch(e){}view='show';pin=soloId;return render()}view=viewOf();if(view!=='edit')unlocked=false;if(view==='home')passOk=false;const next=pinOf();if(next){pin=next;if(next!==fileId&&(db||(lf&&lf.files[next]))){if(db)openCloud(next);else{resetView();fileId=next;S=clean(lf.files[next])}}}render()});
 function step(n){const list=steps(),i=list.findIndex(x=>x.id===showId)+n;if(list[i]){follow=false;showId=list[i].id;render()}}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('follow').onclick=()=>{follow=!follow;render()};
