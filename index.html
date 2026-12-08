@@ -942,7 +942,7 @@ const fbDb=(()=>{
   const sub=(kind,path,every,fn,err)=>{
     const o={kind,path,fn,err,last:null,got:false,dead:false,busy:false};
     const poll=async()=>{
-      if(o.dead||o.busy||(document.hidden&&o.got)||(o.got&&o.kind==='doc'&&view==='home'&&!o.path.endsWith('_active')))return;
+      if(o.dead||o.busy||(o.kind==='col'&&viewer())||(document.hidden&&o.got)||(o.got&&o.kind==='doc'&&view==='home'&&!o.path.endsWith('_active')))return;
       o.busy=true;
       try{
         const v=kind==='doc'?await get(path):await list(),j=JSON.stringify(v);
@@ -1159,6 +1159,7 @@ function render(){
   document.body.classList.toggle('loading',!ready&&(!!window.claude||fbMode)&&view!=='home');
   $('loginBtn').hidden=!(fbMode&&viewer())||solo();
   if(solo()&&view!=='show'){view='show';pin=soloId}
+  if(fbMode&&viewer()&&!pin&&!soloId)view='home';
   if(viewer()&&view==='edit')view='show';
   $('home').hidden=view!=='home';$('edit').hidden=view!=='edit';$('show').hidden=view!=='show';
   ['toHome','tabEdit','tabShow'].forEach(i=>$(i).hidden=view==='home');
@@ -1168,7 +1169,9 @@ function render(){
   view==='home'?renderHome():view==='edit'?renderEdit():renderShow();
 }
 function renderHome(){
-  $('homeActions').hidden=viewer();$('homeHint').textContent=viewer()?'點「觀看」查看曲目與站位。':fbMode?'你已登入，可直接進入編排、新增或刪除音樂會。取消勾選「顯示在列表」可對觀看者隱藏該場。':'進入編排畫面、新增或刪除音樂會都需要輸入密碼（回到本列表後會重新鎖上）。';
+  $('homeActions').hidden=viewer();$('homeHint').textContent=viewer()?(fbMode?'':'點「觀看」查看曲目與站位。'):fbMode?'你已登入。按「複製展示網址」可取得該場專屬的展示網址，拿到網址的人只能看到那一場的展示畫面。':'進入編排畫面、新增或刪除音樂會都需要輸入密碼（回到本列表後會重新鎖上）。';
+  $('sortSel').closest('.row').hidden=fbMode&&viewer();
+  if(fbMode&&viewer()){$('concerts').innerHTML='<div class="muted" style="padding:20px 4px;line-height:1.8">這裡是編排者專用的頁面。<br>要觀看站位，請使用團務提供的「展示網址」。</div>';return}
   if(db&&!ready&&!files.length){$('concerts').innerHTML='<div class="muted">載入中…</div>';return}
   const can0=fileList();let list=can0,can=ready&&writable;
   /* 排序只影響列表顯示；沒有日期的排在最後 */
@@ -1177,7 +1180,7 @@ function renderHome(){
   $('sortSel').value=sortMode;
   if(!list.length){$('concerts').innerHTML='<div class="muted">目前沒有公開的音樂會。</div>';return}
   $('concerts').innerHTML=list.map(f=>{const d=f.data||{},n=(d.songs||[]).length,m=(d.members||[]).length;
-    return `<article class="concert${f.id===fileId?' cur':''}" data-file="${esc(f.id)}"><h3>${esc(f.name)}${!viewer()&&(f.data||{}).unlisted?' <small class="muted">（未公開）</small>':''}</h3><div class="muted">${esc(f.date||'未設定日期')}　｜　${n} 首曲目　｜　${m} 位團員</div>${viewer()?'':`<label class="vis"><input type="checkbox" data-vis ${(f.data||{}).unlisted?'':'checked'} ${writable?'':'disabled'}> 顯示在列表</label>`}<div class="row">${viewer()?'<button class="primary" data-go="show">觀看</button>':`<button class="primary" data-go="edit">${fbMode?'進入編排':'🔒 進入編排'}</button><button data-go="del" style="margin-left:auto" ${can&&list.length>1?'':'disabled'} ${list.length>1?'':'title="至少要保留一場音樂會"'}>刪除</button>`}</div></article>`}).join('');
+    return `<article class="concert${f.id===fileId?' cur':''}" data-file="${esc(f.id)}"><h3>${esc(f.name)}${!fbMode&&!viewer()&&(f.data||{}).unlisted?' <small class="muted">（未公開）</small>':''}</h3><div class="muted">${esc(f.date||'未設定日期')}　｜　${n} 首曲目　｜　${m} 位團員</div>${viewer()||fbMode?'':`<label class="vis"><input type="checkbox" data-vis ${(f.data||{}).unlisted?'':'checked'} ${writable?'':'disabled'}> 顯示在列表</label>`}<div class="row">${viewer()?'<button class="primary" data-go="show">觀看</button>':`<button class="primary" data-go="edit">${fbMode?'進入編排':'🔒 進入編排'}</button>${fbMode?'<button data-go="link">複製展示網址</button>':''}<button data-go="del" style="margin-left:auto" ${can&&list.length>1?'':'disabled'} ${list.length>1?'':'title="至少要保留一場音樂會"'}>刪除</button>`}</div></article>`}).join('');
   $('newFile').disabled=$('openFileBtn').disabled=!can;
 }
 const foldHead=(key,name,count,drop)=>`<button type="button" class="acthead" data-fold="${key}" ${drop?`data-act-head="${key}"`:''} aria-expanded="${!fold[key]}"><span>${fold[key]?'▸':'▾'} ${name}</span><small class="muted">${count}</small></button>`;
@@ -1979,7 +1982,7 @@ async function fbLogin(){
   btn.disabled=true;$('passErr').textContent='登入中…';
   try{await fbSignIn(email,pw)}catch(e){btn.disabled=false;$('passErr').textContent=e.message;return $('passInput').select()}
   btn.disabled=false;try{localStorage.setItem('choirEmail',email)}catch(e){}
-  if(viewer()){readOnlyUser=false;writable=true;sel=null;$('status').textContent='已登入：可編排'}
+  if(viewer()){readOnlyUser=false;writable=true;sel=null;$('status').textContent='已登入：可編排';fbDb.refresh()}
   unlocked=passOk=true;$('lockDlg').close();$('passInput').value='';const f=afterUnlock;afterUnlock=null;render();if(f)f();
 }
 function openLogin(then){
@@ -2178,7 +2181,7 @@ $('songs').addEventListener('click',e=>{
 function go(v){if(solo())v='show';view=v;if(fbMode&&v!=='home')fbDb.refresh();if(v!=='edit')unlocked=false;if(v==='home')passOk=false;rosterOpen=false;recentre();if(v==='home')pin=null;try{history.replaceState(null,'',v==='show'?(pin&&pin===fileId?'#show-'+pin:'#display'):'#'+v)}catch(e){}render();scrollTo(0,0)}
 $('tabEdit').onclick=()=>{if(view==='edit')return;if(passOk&&!viewer()){unlocked=true;go('edit')}else enter(()=>go('edit'))};
 $('tabShow').onclick=()=>go('show');
-addEventListener('hashchange',()=>{if(solo()){if(location.hash!=='#show-'+soloId)try{history.replaceState(null,'','#show-'+soloId)}catch(e){}view='show';pin=soloId;return render()}view=viewOf();if(view!=='edit')unlocked=false;if(view==='home')passOk=false;const next=pinOf();if(next){pin=next;if(next!==fileId&&(db||(lf&&lf.files[next]))){if(db)openCloud(next);else{resetView();fileId=next;S=clean(lf.files[next])}}}render()});
+addEventListener('hashchange',()=>{if(solo()){if(location.hash!=='#show-'+soloId)try{history.replaceState(null,'','#show-'+soloId)}catch(e){}view='show';pin=soloId;return render()}view=viewOf();if(fbMode&&viewer()&&!pinOf())view='home';if(view!=='edit')unlocked=false;if(view==='home')passOk=false;const next=pinOf();if(next){pin=next;if(next!==fileId&&(db||(lf&&lf.files[next]))){if(db)openCloud(next);else{resetView();fileId=next;S=clean(lf.files[next])}}}render()});
 function step(n){const list=steps(),i=list.findIndex(x=>x.id===showId)+n;if(list[i]){follow=false;showId=list[i].id;render()}}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('follow').onclick=()=>{follow=!follow;render()};
