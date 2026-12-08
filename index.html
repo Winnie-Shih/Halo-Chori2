@@ -554,7 +554,7 @@ body.fs #wings,body.fs #wingsBot{display:none}
         <button id="follow">即時編排畫面</button>
         <button id="flip">團員視角</button>
         <button id="full">全螢幕<span class="phone"> ⛶</span></button>
-        <button id="showDl">下載站位表</button>
+        <button id="showDl">下載站位表</button><button id="showLink">複製本場網址</button>
         <input id="find" placeholder="找我的名字" aria-label="找我的名字" size="10">
       </div>
       <div id="wings" hidden><div class="wing" id="wingL"></div><div class="wing" id="wingR"></div><div class="wing" id="wingN" hidden></div></div>
@@ -872,7 +872,7 @@ function showSnapshot(){
 function leaveSnapshot(){if(!snapAt&&!readOnlyUser)return;snapAt='';readOnlyUser=false;lf=null;ready=false;writable=true;resetView();notice('');view=viewOf()}
 /* 只能觀看的人用編排網址進來時，不要卡在密碼框，直接看展示畫面 */
 function dropPass(){if($('lockDlg').open)$('lockDlg').close();if(location.hash==='#edit')view='show'}
-function makeViewer(){dropPass();readOnlyUser=true;writable=false;sel=null;$('status').textContent='僅供觀看（即時同步）';if(!location.hash&&view==='home')view='show';render()}
+function makeViewer(){dropPass();readOnlyUser=true;writable=false;sel=null;$('status').textContent='僅供觀看（即時同步）';if(!location.hash&&view==='home'&&!fbMode)view='show';render()}
 /* ---------- Firebase（GitHub Pages 單機版專用）：用 REST 讀寫 Firestore，不需要額外載入 SDK ---------- */
 const FB={apiKey:"AIzaSyCC-_kNm1a3e5dv1h1-E4kcH-w7QIrkQuE",projectId:"halostar-829d9"};
 const fbMode=!!FB&&!window.claude;
@@ -927,7 +927,7 @@ const fbDb=(()=>{
   const sub=(kind,path,every,fn,err)=>{
     const o={kind,path,fn,err,last:null,got:false,dead:false,busy:false};
     const poll=async()=>{
-      if(o.dead||o.busy||(document.hidden&&o.got))return;
+      if(o.dead||o.busy||(document.hidden&&o.got)||(o.got&&o.kind==='doc'&&view==='home'&&!o.path.endsWith('_active')))return;
       o.busy=true;
       try{
         const v=kind==='doc'?await get(path):await list(),j=JSON.stringify(v);
@@ -955,7 +955,8 @@ const fbDb=(()=>{
       },
       onSnapshot:(fn,err)=>sub('doc',path,path.endsWith('_active')?30000:10000,fn,err)
     }},
-    collection:c=>({onSnapshot:(fn,err)=>sub('col',c,90000,fn,err)})
+    collection:c=>({onSnapshot:(fn,err)=>sub('col',c,90000,fn,err)}),
+    refresh:()=>subs.forEach(o=>o.poll())
   };
 })();
 function startCloud(){
@@ -1143,13 +1144,13 @@ function render(){
   if(viewer()&&view==='edit')view='show';
   $('home').hidden=view!=='home';$('edit').hidden=view!=='edit';$('show').hidden=view!=='show';
   ['toHome','tabEdit','tabShow'].forEach(i=>$(i).hidden=view==='home');
-  if(viewer()){$('tabEdit').hidden=true;$('toHome').hidden=view==='home'||fileList().length<2}
+  if(viewer()){$('tabEdit').hidden=true;$('toHome').hidden=view==='home'||(!fbMode&&fileList().length<2)}
   $('follow').hidden=!!snapAt;
   $('tabEdit').className=view==='edit'?'on':'';$('tabShow').className=view==='show'?'on':'';
   view==='home'?renderHome():view==='edit'?renderEdit():renderShow();
 }
 function renderHome(){
-  $('homeActions').hidden=viewer();$('homeHint').textContent=viewer()?'點「觀看」查看曲目與站位。':'進入編排畫面、新增或刪除音樂會都需要輸入密碼（回到本列表後會重新鎖上）。';
+  $('homeActions').hidden=viewer();$('homeHint').textContent=viewer()?'點「觀看」查看曲目與站位。':fbMode?'進入編排畫面、新增或刪除音樂會都需要重新輸入密碼（回到本列表後會重新鎖上）。':'進入編排畫面、新增或刪除音樂會都需要輸入密碼（回到本列表後會重新鎖上）。';
   if(db&&!ready&&!files.length){$('concerts').innerHTML='<div class="muted">載入中…</div>';return}
   const can0=fileList();let list=can0,can=ready&&writable;
   /* 排序只影響列表顯示；沒有日期的排在最後 */
@@ -1682,7 +1683,7 @@ $('concerts').addEventListener('click',e=>{
   const b=e.target.closest('[data-go]');if(!b)return;
   const id=b.closest('[data-file]').dataset.file,f=fileList().find(x=>x.id===id),a=b.dataset.go;
   if(a==='link')return copyLink(id,f.name);
-  pin=null;
+  pin=a==='show'&&fbMode?id:null;
   if(a==='edit')return enter(()=>{if(id!==fileId)switchFile(id);go('edit')});
   if(a==='del')return enter(()=>askDanger({title:'刪除這場音樂會',body:`將永久刪除${summary(f.data)}。刪除後無法復原，建議先下載備份檔。`,word:'刪除',go:'永久刪除',data:f.data,fn:()=>deleteFile(id)}));
   if(id!==fileId)switchFile(id);
@@ -1934,6 +1935,7 @@ function copyLink(id,name){
   try{navigator.clipboard.writeText(url).then(()=>toast(`已複製「${name}」的展示網址`),manual)}catch(e){manual()}
 }
 $('copyLinkBtn').onclick=()=>copyLink(fileId,S.name);
+$('showLink').onclick=()=>copyLink(fileId,S.name);
 $('lockForm').addEventListener('submit',e=>{
   e.preventDefault();
   if(fbMode)return fbLogin();
@@ -1956,7 +1958,7 @@ function openLogin(then){
   let em='';try{em=localStorage.getItem('choirEmail')||''}catch(e){}
   $('emailInput').value=em;$('passInput').value='';$('passErr').textContent='';$('lockDlg').showModal();(em?$('passInput'):$('emailInput')).focus();
 }
-$('loginBtn').onclick=()=>openLogin(()=>go('edit'));
+$('loginBtn').onclick=()=>openLogin(()=>{if(view!=='home')go('edit')});
 $('dlAll').onchange=e=>{picked=new Set(e.target.checked?S.songs.map(s=>s.id):[]);renderPick()};
 $('dlSongs').onchange=e=>{e.target.checked?picked.add(e.target.value):picked.delete(e.target.value);syncPick()};
 $('dlJson').onclick=()=>{$('dlDlg').close();backup()};
@@ -2143,7 +2145,7 @@ $('songs').addEventListener('click',e=>{
   else if(a==='up'||a==='down')commit(()=>{const step=a==='up'?-1:1,me=S.songs[i],other=S.songs[i+step];if(other&&other.act===me.act){S.songs[i]=other;S.songs[i+step]=me}else me.act+=step});
   else confirmTap(b,()=>commit(()=>{S.songs.splice(i,1);if(S.current===id)S.current=S.songs[Math.max(0,i-1)].id}));
 });
-function go(v){view=v;if(v!=='edit')unlocked=false;if(v==='home')passOk=false;rosterOpen=false;recentre();if(v==='home')pin=null;try{history.replaceState(null,'',v==='show'?(pin&&pin===fileId?'#show-'+pin:'#display'):'#'+v)}catch(e){}render();scrollTo(0,0)}
+function go(v){view=v;if(fbMode&&v!=='home')fbDb.refresh();if(v!=='edit')unlocked=false;if(v==='home')passOk=false;rosterOpen=false;recentre();if(v==='home')pin=null;try{history.replaceState(null,'',v==='show'?(pin&&pin===fileId?'#show-'+pin:'#display'):'#'+v)}catch(e){}render();scrollTo(0,0)}
 $('tabEdit').onclick=()=>{if(view==='edit')return;if(passOk&&!viewer()){unlocked=true;go('edit')}else enter(()=>go('edit'))};
 $('tabShow').onclick=()=>go('show');
 addEventListener('hashchange',()=>{view=viewOf();if(view!=='edit')unlocked=false;if(view==='home')passOk=false;const next=pinOf();if(next){pin=next;if(next!==fileId&&(db||(lf&&lf.files[next]))){if(db)openCloud(next);else{resetView();fileId=next;S=clean(lf.files[next])}}}render()});
