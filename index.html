@@ -115,7 +115,7 @@ textarea{width:100%;resize:vertical}
 .p.moved{border:2px dashed var(--fg)}
 .p.found{outline:4px solid var(--accent);outline-offset:1px}
 .num{font-variant-numeric:tabular-nums;padding-block:4px}
-.front{text-align:center;font-size:12px;color:var(--muted);border-top:3px solid var(--accent);padding-top:4px}
+.front{text-align:center;font-size:clamp(16px,2.4vw,22px);font-weight:700;letter-spacing:.12em;color:var(--muted);border-top:7px solid var(--accent);padding-top:6px}
 .songlist{display:flex;flex-direction:column;gap:6px;list-style:none;margin:0;padding:0}
 .acthead{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;border-bottom:2px solid var(--line);border-radius:0;background:transparent;padding:5px 2px;font-weight:700;font-size:13px;text-align:left}
 .acthead.hit,.nosong.hit{border-color:var(--accent);background:var(--seat)}
@@ -174,6 +174,7 @@ textarea{width:100%;resize:vertical}
 .concert{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .concert h3{font-family:var(--serif);font-size:20px;margin:0;overflow-wrap:anywhere}
 .concert.cur{border-color:var(--accent)}
+.concert .vis{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.concert .vis input{width:18px;height:18px;accent-color:var(--accent)}
 body.loading #edit,body.loading #show{visibility:hidden}
 #dock{position:sticky;bottom:0;z-index:6;display:flex;gap:10px;align-items:flex-end;background:var(--panel);border-top:1px solid var(--line);padding-block:8px calc(8px + env(safe-area-inset-bottom,0px));min-width:0}
 #tools{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
@@ -307,6 +308,17 @@ body.fs #show .board.fit .seat,body.fs #show .seat{min-height:clamp(40px,calc((1
 body.fs #show .p{font-size:clamp(13px,3vh,21px)}
 body.fs #fsBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;gap:6px;align-items:center;background:var(--panel);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));box-shadow:0 -4px 14px rgb(0 0 0/.25)}
 body.fs #fsBar[hidden]{display:none}
+@media (pointer:coarse){#showCtl #full{order:-1;border-color:var(--accent);font-weight:700}}
+/* 手機橫放（高度很矮）：不顯示左側曲目欄，舞台優先；曲目用上方下拉選單切換 */
+@media (orientation:landscape) and (max-height:520px){
+  .showgrid nav{display:none}
+  .showgrid{grid-template-columns:minmax(0,1fr)}
+  body:not(.fs) header h1{font-size:18px}
+  body:not(.fs) #show .showmain{gap:6px}
+  body:not(.fs) #show #showTitle{font-size:24px;line-height:1.2}
+  body:not(.fs) #show button,body:not(.fs) header button{min-height:34px;padding:2px 10px;font-size:14px}
+  body:not(.fs) header{gap:6px}
+}
 #fsBar button{min-height:40px;min-width:44px;padding:4px 10px;white-space:nowrap}
 #fsTitle{flex:1;min-width:0;text-align:center;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fsExit{margin-inline-start:auto}
@@ -632,6 +644,7 @@ function normCues(c){
 function clean(d){
   if(!d||!Array.isArray(d.members)||!Array.isArray(d.songs)||!d.songs.length)return demo();
   const c=JSON.parse(JSON.stringify(d));
+  if(c.unlisted!==true)delete c.unlisted;
   c.name=String(c.name||'我的音樂會').slice(0,40);c.date=String(c.date||'').slice(0,10);
   c.songs.forEach(s=>{s.seats=s.seats||{};s.front=s.front||{};s.marks=s.marks||{};s.pitch=s.pitch||{};s.title=String(s.title||'未命名');s.act=s.act===2?2:1});
   if(c.v!==3){c.half=c.half|0||5;if(c.v!==2)toV2(c);toV3(c)}
@@ -1039,7 +1052,7 @@ function stageHTML(sg,opt){
   return {html,fit:!!opt.fit,cols:`${lw}px repeat(${4*k+3},minmax(${opt.fit?0:opt.edit||opt.ref?17:23}px,1fr)) ${lw}px`};
 }
 function putStage(el,x){el.parentElement.classList.toggle('fit',x.fit);el.style.gridTemplateColumns=x.cols;el.innerHTML=x.html}
-const narrowQuery=matchMedia('(max-width:479px),(max-width:599px) and (pointer:coarse)'),isPhone=()=>narrowQuery.matches;
+const narrowQuery=matchMedia('(max-width:479px),(max-width:599px) and (pointer:coarse)'),isPhone=()=>narrowQuery.matches,shortLand=matchMedia('(orientation:landscape) and (max-height:520px) and (pointer:coarse)');
 /* 手機放大模式下，第一次顯示時把舞台捲到正中間 */
 function centreScroll(el){const sc=el.closest('.scroll');if(!sc.dataset.centred&&sc.clientWidth&&sc.scrollWidth>sc.clientWidth+4){sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2;sc.dataset.centred=1}}
 const recentre=()=>document.querySelectorAll('.scroll').forEach(x=>delete x.dataset.centred);
@@ -1151,14 +1164,16 @@ function render(){
   view==='home'?renderHome():view==='edit'?renderEdit():renderShow();
 }
 function renderHome(){
-  $('homeActions').hidden=viewer();$('homeHint').textContent=viewer()?'點「觀看」查看曲目與站位。':fbMode?'你已登入，可直接進入編排、新增或刪除音樂會。':'進入編排畫面、新增或刪除音樂會都需要輸入密碼（回到本列表後會重新鎖上）。';
+  $('homeActions').hidden=viewer();$('homeHint').textContent=viewer()?'點「觀看」查看曲目與站位。':fbMode?'你已登入，可直接進入編排、新增或刪除音樂會。取消勾選「顯示在列表」可對觀看者隱藏該場。':'進入編排畫面、新增或刪除音樂會都需要輸入密碼（回到本列表後會重新鎖上）。';
   if(db&&!ready&&!files.length){$('concerts').innerHTML='<div class="muted">載入中…</div>';return}
   const can0=fileList();let list=can0,can=ready&&writable;
   /* 排序只影響列表顯示；沒有日期的排在最後 */
   if(sortMode!=='made'){const k=f=>f.date||'',dir=sortMode==='old'?1:-1;list=can0.slice().sort((a,b)=>!k(a)&&!k(b)?0:!k(a)?1:!k(b)?-1:dir*k(a).localeCompare(k(b)))}
+  if(viewer())list=list.filter(f=>!(f.data&&f.data.unlisted));
   $('sortSel').value=sortMode;
+  if(!list.length){$('concerts').innerHTML='<div class="muted">目前沒有公開的音樂會。</div>';return}
   $('concerts').innerHTML=list.map(f=>{const d=f.data||{},n=(d.songs||[]).length,m=(d.members||[]).length;
-    return `<article class="concert${f.id===fileId?' cur':''}" data-file="${esc(f.id)}"><h3>${esc(f.name)}</h3><div class="muted">${esc(f.date||'未設定日期')}　｜　${n} 首曲目　｜　${m} 位團員</div><div class="row">${viewer()?'<button class="primary" data-go="show">觀看</button>':`<button class="primary" data-go="edit">${fbMode?'進入編排':'🔒 進入編排'}</button><button data-go="del" style="margin-left:auto" ${can&&list.length>1?'':'disabled'} ${list.length>1?'':'title="至少要保留一場音樂會"'}>刪除</button>`}</div></article>`}).join('');
+    return `<article class="concert${f.id===fileId?' cur':''}" data-file="${esc(f.id)}"><h3>${esc(f.name)}${!viewer()&&(f.data||{}).unlisted?' <small class="muted">（未公開）</small>':''}</h3><div class="muted">${esc(f.date||'未設定日期')}　｜　${n} 首曲目　｜　${m} 位團員</div>${viewer()?'':`<label class="vis"><input type="checkbox" data-vis ${(f.data||{}).unlisted?'':'checked'} ${writable?'':'disabled'}> 顯示在列表</label>`}<div class="row">${viewer()?'<button class="primary" data-go="show">觀看</button>':`<button class="primary" data-go="edit">${fbMode?'進入編排':'🔒 進入編排'}</button><button data-go="del" style="margin-left:auto" ${can&&list.length>1?'':'disabled'} ${list.length>1?'':'title="至少要保留一場音樂會"'}>刪除</button>`}</div></article>`}).join('');
   $('newFile').disabled=$('openFileBtn').disabled=!can;
 }
 const foldHead=(key,name,count,drop)=>`<button type="button" class="acthead" data-fold="${key}" ${drop?`data-act-head="${key}"`:''} aria-expanded="${!fold[key]}"><span>${fold[key]?'▸':'▾'} ${name}</span><small class="muted">${count}</small></button>`;
@@ -1383,7 +1398,7 @@ function renderShow(){
   $('showTitle').textContent=cur.title;
   const mine=me&&member(me),now=mine&&whereOf(me,sg),was=mine&&before&&whereOf(me,before),moved=!!(mine&&before&&was!==now);
   const hasFront=l=>l&&Object.keys(l.front||{}).length>0;
-  const fit=(isPhone()||(fsOn&&touchy()))&&showFit,x=stageHTML(sg,{flip,find,me:mine?me:null,origin:moved?was:null,front:hasFront(sg)||hasFront(before),fit,trim:fit&&(before||sg)}),sig=x.cols+x.html;
+  const fit=(isPhone()||shortLand.matches||(fsOn&&touchy()))&&showFit,x=stageHTML(sg,{flip,find,me:mine?me:null,origin:moved?was:null,front:hasFront(sg)||hasFront(before),fit,trim:fit&&(before||sg)}),sig=x.cols+x.html;
   $('showZoom').textContent=showFit?'放大':'看全台';
   $('showJump').innerHTML=options(list.map(x=>[x.id,`${songLabel(x.song)}　${x.song.title}${x.count>1?'（'+stepName(x)+'）':''}`]),showId);
   const changed=shownId!==null&&shownId!==showId,from=changed&&(list.find(x=>x.id===shownId)||{}).layout;
@@ -1408,7 +1423,7 @@ function renderShow(){
   $('wings').hidden=!(cu.in.length||nIn);$('wingsBot').hidden=!(cu.out.length||nOut);
   const pill=(g,k,leftCol)=>`<div class="cue ${k}${mine&&inGroup(g,mine)?' mine':''}"><b>${k==='in'?(leftCol?'▶':'◀'):(leftCol?'◀':'▶')} ${k==='in'?'進場':(g.side==='R'?'右舞台退場':'左舞台退場')}</b>　${esc(groupLabel(g))}${g.cue?`<span class="cuetext">Cue：${esc(g.cue)}</span>`:''}</div>`;
   const cl=(t,k)=>`<div class="cue ${k} cueline"><b>${k==='in'?'進場':'退場'} Cue</b>　<span class="cuetext">${esc(t)}</span></div>`;
-  const none=t=>`<div class="cue ${t==='不進場'?'in':'out'} none"><b>${t}</b>　本曲無人${t==='不進場'?'進場':'退場'}</div>`;
+  const none=t=>`<div class="cue ${t==='不進場'?'in':'out'} none"><b>${t}</b></div>`;
   if(!$('wings').hidden){
     const col=(side,leftCol)=>`<h3>${leftCol?'◀':''} ${side==='R'?'右':'左'}舞台${leftCol?'':' ▶'}</h3>`+cu.in.filter(g=>g.side===side).map(g=>pill(g,'in',leftCol)).join('');
     const topN=(nIn?none('不進場'):'')+(!nIn&&cu0.cueIn?cl(cu0.cueIn,'in'):'');$('wingN').innerHTML=topN;$('wingN').hidden=!topN;
@@ -1680,6 +1695,18 @@ const summary=(d=S)=>`「${d.name||'我的音樂會'}」的 ${(d.members||[]).le
 $('wipe').onclick=()=>askDanger({title:'清空名單與曲目',body:`將清除${summary()}，包含站位、標記與指揮備註。清空後無法用「上一步」救回，建議先下載備份檔。`,word:'清空',go:'確定清空',fn:()=>{
   sel=editTpl=null;commit(()=>{const sg=emptySong();S.members=[];S.templates=[];S.frontRows=1;S.songs=[sg];S.current=sg.id});hist=[];toast('已清空名單與曲目');
 }});
+$('concerts').addEventListener('change',async e=>{
+  const x=e.target;if(!x.matches('[data-vis]'))return;
+  const fid=x.closest('[data-file]').dataset.file,show=x.checked;
+  if(!writable){x.checked=!show;return}
+  try{
+    if(fid===fileId&&ready)commit(()=>{if(show)delete S.unlisted;else S.unlisted=true});
+    else{const f=fileList().find(v=>v.id===fid),data=clone(f.data);if(show)delete data.unlisted;else data.unlisted=true;
+      if(db){await write(db.doc('choir/'+fid),data);const mine=files.find(v=>v.id===fid);if(mine)mine.data=data}else{lf.files[fid]=data;persist()}
+      if(fid===fileId){if(show)delete S.unlisted;else S.unlisted=true}}
+    toast(show?'已顯示在列表':'已從列表隱藏（知道單場網址的人仍可觀看）');render()
+  }catch(err){x.checked=!show;toast('設定失敗，請稍後再試')}
+});
 $('concerts').addEventListener('click',e=>{
   const b=e.target.closest('[data-go]');if(!b)return;
   const id=b.closest('[data-file]').dataset.file,f=fileList().find(x=>x.id===id),a=b.dataset.go;
@@ -2198,7 +2225,7 @@ function setFs(on){
   if(on){
     const el=document.documentElement,go=el.requestFullscreen||el.webkitRequestFullscreen;
     try{const r=go&&go.call(el);r&&r.then&&r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}
-    if(innerHeight>innerWidth)toast('請把手機轉成橫向，舞台會自動放大');
+    if(innerHeight>innerWidth)toast('請把手機轉成橫向，舞台會自動放大（沒有轉動請先關閉手機的「直向鎖定」）');
   }else{
     try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}
     if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
