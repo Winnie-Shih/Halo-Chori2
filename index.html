@@ -1793,7 +1793,7 @@ function renderEdit(){
   $('tpls').innerHTML=foldHead('saved','站位範本',S.templates.length+' 個',false)+(fold.saved?'':S.templates.map(t=>`<div class="song${editTpl===t.id?' cur':''}" data-tpl="${esc(t.id)}"><button class="name" data-t="open" title="點開編輯範本">${esc(t.name)}</button><button data-t="use" ${can&&!editTpl?'':'disabled'}>套用到本曲</button><button data-t="del" ${can?'':'disabled'} aria-label="刪除站位">刪</button></div>`).join('')||'<div class="nosong">尚無範本</div>');
   const m=member(sel);$('selbar').hidden=!m;
   if(m){$('offStage').disabled=!can||!whereOf(m.id);$('selName').textContent=m.name;$('unmark').disabled=!can||!(sg.marks[m.id]||sg.pitch[m.id]);$('markBtn').disabled=!can}
-  if(m){const cur=song(),v=editTpl?m.sub||0:subOf(cur,m),odd=!editTpl&&v!==(m.sub||0);if(subSel!==m.id){subSel=m.id;subOnly=odd}$('subOnly').checked=subOnly&&!editTpl;$('subOnly').disabled=!!editTpl||!can;document.querySelectorAll('[data-sb]').forEach(b=>{const k=+b.dataset.sb;b.textContent=PSHORT[m.part]+k;b.className='sub12'+(v===k?' on':'');b.setAttribute('aria-pressed',v===k);b.disabled=!can})}
+  if(m){const cur=song(),v=editTpl?m.sub||0:subOf(cur,m),odd=!editTpl&&v!==(m.sub||0);const key=m.id+'|'+(editTpl||cur.id);if(subSel!==key){subSel=key;subOnly=odd;subLast=null}else if(odd)subOnly=true;$('subOnly').checked=subOnly&&!editTpl;$('subOnly').disabled=!!editTpl||!can;document.querySelectorAll('[data-sb]').forEach(b=>{const k=+b.dataset.sb;b.textContent=PSHORT[m.part]+k;b.className='sub12'+(v===k?' on':'');b.setAttribute('aria-pressed',v===k);b.disabled=!can})}
   $('pitchBox').hidden=!(m&&sg.pitch[m.id]);if(!$('pitchBox').hidden){if(document.activeElement!==$('pitchText'))$('pitchText').value=pitchTxt(sg,m.id);$('pitchBtn').disabled=!can}
   document.querySelectorAll('[data-brush]').forEach(b=>{const k=b.dataset.brush;b.classList.toggle('on',m?(k==='solo'?sg.marks[m.id]==='Solo':!!sg.pitch[m.id]):armed===k)});
   $('brushHint').textContent=armed?`正在標記「${armed==='solo'?'Solo':'給音'}」`:'';
@@ -2598,7 +2598,7 @@ $('swapBar').onclick=e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&swapPick!==null){swapPick=null;render()}});
 
 /* ---------- 分部：設定在團員身上 ---------- */
-let subOnly=false,subSel=null;
+let subOnly=false,subSel=null,subLast=null;
 /* 換聲部：站位、標記與 1／2 分部都保留，所有曲目一起套用 */
 function setPart(id,p,name){
   const m=member(id);if(!m||!ready||!writable||!(p>=0&&p<4))return;
@@ -2610,13 +2610,18 @@ function setSub(id,v,only){
   commit(()=>{
     const sg=song();
     if(only){const next=subOf(sg,m)===v?0:v;(sg.sub=sg.sub||{})[id]=next;if(next===(m.sub||0))delete sg.sub[id]}
-    else{m.sub=m.sub===v?0:v;S.songs.forEach(s=>{if(s.sub&&(s===sg&&!editTpl||s.sub[id]===m.sub))delete s.sub[id]})}
+    else{const was=m.sub||0,ex={};S.songs.forEach(s=>{if(s!==sg&&s.sub&&s.sub[id]!==undefined)ex[s.id]=s.sub[id]});m.sub=m.sub===v?0:v;subLast={id,song:sg.id,was,now:m.sub,ex};S.songs.forEach(s=>{if(s.sub&&(s===sg&&!editTpl||s.sub[id]===m.sub))delete s.sub[id]})}
     S.songs.forEach(s=>{if(s.sub&&!Object.keys(s.sub).length)delete s.sub});
   });
 }
 $('subBox').onclick=e=>{const b=e.target.closest('[data-sb]');if(b&&sel)setSub(sel,+b.dataset.sb,subOnly&&!editTpl)};
 $('subOnly').onchange=e=>{
-  subOnly=e.target.checked;const m=member(sel),sg=song();
+  subOnly=e.target.checked;const m=member(sel),sg=song(),l=subLast;subLast=null;
+  /* 先按了分部才勾選：把剛才那一下改成只算這首，其他曲目恢復原本的分部 */
+  if(subOnly&&m&&!editTpl&&l&&l.id===m.id&&l.song===sg.id&&l.now===m.sub&&l.was!==l.now)return commit(()=>{
+    m.sub=l.was;(sg.sub=sg.sub||{})[m.id]=l.now;
+    S.songs.forEach(s=>{if(s!==sg&&l.ex[s.id]!==undefined&&l.ex[s.id]!==l.was)(s.sub=s.sub||{})[m.id]=l.ex[s.id]});
+  });
   /* 取消勾選：這首恢復成和其他曲目一樣 */
   if(!subOnly&&m&&sg.sub&&sg.sub[m.id]!==undefined)commit(()=>{delete sg.sub[m.id];if(!Object.keys(sg.sub).length)delete sg.sub});else render();
 };
