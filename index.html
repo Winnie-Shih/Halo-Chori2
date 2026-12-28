@@ -130,7 +130,6 @@ textarea{width:100%;resize:vertical}
 .p{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:4px;font-size:13px;font-weight:500;overflow-wrap:anywhere;line-height:1.2;border:2px solid transparent;min-width:0}
 .edit .p{cursor:grab;touch-action:none;user-select:none}
 .p.moved{border:2px dashed var(--fg)}
-.p.found{outline:4px solid var(--accent);outline-offset:1px}
 .num{font-variant-numeric:tabular-nums;padding-block:4px}
 .front{text-align:center;font-size:clamp(16px,2.4vw,22px);font-weight:700;letter-spacing:.12em;color:var(--muted);border-top:7px solid var(--accent);padding-top:6px}
 .songlist{display:flex;flex-direction:column;gap:6px;list-style:none;margin:0;padding:0}
@@ -147,7 +146,10 @@ textarea{width:100%;resize:vertical}
 .chip.off.sel{border:2px solid var(--fg)}
 .x{border:0;background:transparent;padding:0 5px;border-radius:4px;line-height:1.3;color:inherit;opacity:.75}
 .x:hover:not(:disabled){opacity:1;background:var(--panel)}
-.addrow{display:flex;gap:5px}.addrow input{flex:1;font-size:13px}
+#addBox{display:flex;flex-direction:column;gap:6px}#addName{width:100%;box-sizing:border-box;font-size:16px}
+#addTo{display:flex;gap:5px;align-items:center;font-size:14px}#addTo span{white-space:nowrap}#addTo button{flex:1;min-width:0;min-height:36px;padding:2px 0;font-size:17px;font-weight:700}
+/* 平常只佔一列，開始輸入才出現聲部按鈕 */
+#addBox:not(:focus-within):has(#addName:placeholder-shown) #addTo{display:none}
 .showgrid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;align-items:start}
 @media (max-width:900px){.showgrid{grid-template-columns:minmax(0,1fr)}}
 .showmain{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -156,7 +158,7 @@ textarea{width:100%;resize:vertical}
 .board{position:relative;min-width:max-content;width:100%}
 .arrows{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:2}
 .p{position:relative}
-.p.moving{z-index:4;box-shadow:0 4px 12px rgb(0 0 0/.3)}
+.p.moving{will-change:transform;z-index:4;box-shadow:0 4px 12px rgb(0 0 0/.3)}
 .badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px 3px 4px;font-size:13px;background:var(--panel);border:1px solid var(--line)}
 /* 對照組沿用編排台同樣的配色與格子大小（跟著黑底／白底），只用虛線框與標籤區分 */
 #cmpWrap{display:flex;flex-direction:column;gap:6px;min-width:0;border:2px dashed var(--accent);border-radius:10px;padding:8px}
@@ -175,6 +177,10 @@ textarea{width:100%;resize:vertical}
 .song.hit{background:var(--seat)}
 .grip{cursor:grab;touch-action:none;user-select:none;font-variant-numeric:tabular-nums;font-weight:700;min-width:30px;text-align:center}
 .song input{flex:1;width:60px}
+.song input.dur{flex:0 0 74px;width:74px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}
+#songs .song{flex-wrap:wrap}#songs .song [data-title]{flex:1 0 calc(100% - 130px)}#songs .song .sact{display:flex;gap:5px;margin-inline-start:auto}
+#songTime{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:baseline;margin-top:8px;font-size:16px}#songTime[hidden]{display:none}
+.dursum{display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap}.dursum strong{font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}.dursum small{font-size:14px;color:var(--muted)}
 .song button{font-size:12px;padding:3px 7px;white-space:nowrap}
 .song .name{flex:1;min-width:0;text-align:left;font-size:13px;white-space:normal}
 .ghost{position:fixed;pointer-events:none;z-index:50;padding:6px 12px;border-radius:6px;background:var(--accent);color:var(--on-accent);font-size:13px;transform:translate(10px,10px)}
@@ -271,11 +277,16 @@ body.nodl #showDl{display:none}
   header{gap:6px}h1{font-size:18px}
   header .row{gap:6px}header button{padding:5px 9px;font-size:13px}
   .edit{gap:8px}
-  .edit:has(#songPanel:not(.open)) #filePanel{display:none}
+  /* 收合時只留「下載檔案」「複製展示網址」一列，不佔第一屏 */
+  .edit:has(#songPanel:not(.open)) #filePanel{padding:0;border:0;background:none}
+  .edit:has(#songPanel:not(.open)) #filePanel>*:not(:first-child),.edit:has(#songPanel:not(.open)) #filePanel>.row:first-child>*:not(#dlBtn,#copyLinkBtn){display:none!important}
+  .edit:has(#songPanel:not(.open)) #filePanel>.row:first-child{flex-wrap:nowrap}
+  .edit:has(#songPanel:not(.open)) #filePanel button{flex:1;min-height:40px;font-size:14px}
   #songPanel{padding:6px 10px}
   #songPanel button{font-size:13px;padding:5px 9px}
   #songs .song{flex-wrap:wrap}
-  #songs .song input{flex:1 0 calc(100% - 52px)}
+  #songs .song [data-title]{flex:1 0 calc(100% - 140px)}
+  #songTime{gap:4px 16px;margin-top:6px}.dursum strong{font-size:18px}
   #songs .song [data-act=open]{margin-inline-start:auto}
   #partJump button{align-self:center}
   .stagecol{padding:8px 4px;gap:6px}
@@ -322,6 +333,9 @@ body.fs #show .board.fit .seat,body.fs #show .seat{min-height:clamp(40px,calc((1
 body.fs #show .p{font-size:clamp(13px,3vh,21px)}
 body.fs #fsBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;gap:6px;align-items:center;background:var(--panel);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));box-shadow:0 -4px 14px rgb(0 0 0/.25)}
 body.fs #fsBar[hidden]{display:none}
+body.fs.fsfit #show{padding-bottom:var(--fsb)!important}
+body.fs.fsfit #show #showStage .seat{height:var(--fsh)!important;min-height:0!important}
+body.fs.fsfit #show #showStage .seat .p{font-size:var(--fsf)!important;min-height:0;line-height:1.12}
 @media (pointer:coarse){#showCtl #full{order:-1;border-color:var(--accent);font-weight:700}}
 /* 手機橫放（高度很矮）：不顯示左側曲目欄，舞台優先；曲目用上方下拉選單切換 */
 @media (orientation:landscape) and (max-height:520px){
@@ -337,6 +351,7 @@ body.fs #fsBar[hidden]{display:none}
 #fsTitle{flex:1;min-width:0;text-align:center;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fsExit{margin-inline-start:auto}
 @media (orientation:landscape) and (max-height:520px){body.fs #show{padding-bottom:calc(50px + env(safe-area-inset-bottom,0px))}#fsBar button{min-height:36px}}
+body:not(.fs) #show .board.fit #showStage[style*='--pf'] .seat .p{font-size:var(--pf)}
 /* ---------- 上下場指引與給音資訊框 ---------- */
 :root{--in:#1c7c4d;--out:#c4530a}
 :root[data-theme="dark"]{--in:#5fd49a;--out:#ffa766}
@@ -400,7 +415,7 @@ body.fs #wings,body.fs #wingsBot{display:none}
 .stage.arc{isolation:isolate}
 .stage.arc>[style*="--x"]{transform:translateY(calc(var(--x)*var(--x)*var(--sag,0px))) rotate(calc(var(--x)*var(--rot,0deg)))}
 .stage.arc>.plat{transform:translateY(calc(var(--x)*var(--x)*var(--sag,0px)))}
-.stage.arc>.seat:has(.moving),.stage.arc>.seat:has(.me),.stage.arc>.seat:has(.found){z-index:5}
+.stage.arc>.seat:has(.moving),.stage.arc>.seat:has(.me){z-index:5}
 .stage.arc>.seat:has(.moving){z-index:6}.stage.arc>.seat:has(.me.moving){z-index:7}
 /* 播放時，移動者所在的格子改成透明，底色另外鋪在最下層，姓名才不會被別的格子蓋住 */
 .stage.arc>.seat.bare{background:none;border-color:transparent;box-shadow:none}
@@ -444,10 +459,11 @@ body.fs #show .board.fit .stage.arc .seat{min-height:clamp(36px,calc((100dvh - 1
 #roster .chip[data-m]>span{flex:1;min-width:0;font-size:20px;font-weight:700;line-height:1.35;letter-spacing:.03em;overflow-wrap:anywhere}
 #roster .chip[data-m]>span small{display:block;font-size:12px;font-weight:400;letter-spacing:0;line-height:1.2}
 #roster .chip[data-m]{padding-block:4px}
+#roster .chip[data-m] .sym{width:20px;height:20px;font-size:13px;margin:0 0 0 5px;letter-spacing:0;vertical-align:.1em}
+@media (min-width:600px) and (max-width:1000px){#roster .chip[data-m] .sym{width:17px;height:17px;font-size:11px;margin-left:2px}}
 #roster .chip .x{font-size:15px}
 #roster .parthead{font-size:16px}#roster .parthead small{font-size:13px}
 #roster .grouplab{font-size:13px}
-#roster .addrow input{font-size:15px}
 @media (min-width:600px) and (max-width:1000px){#roster .chip[data-m]>span{font-size:18px;letter-spacing:0}#roster .chip[data-m]{gap:1px;padding-inline:5px 1px}#roster .chip .x{padding:0 3px}#roster .parthead{font-size:14px;white-space:nowrap}#roster .parthead small{font-size:12px}}
 .sub12{flex:none;width:24px;height:24px;padding:0;border-radius:50%;font-size:12px;line-height:1;font-weight:700;background:transparent;border:1px solid currentColor;opacity:.5;color:inherit}
 .sub12.on{opacity:1;background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
@@ -528,7 +544,12 @@ body.fs #show .board.fit .seat,body.fs #show .seat{min-height:clamp(36px,calc((1
 .ghost{will-change:translate}
 .ghost.card{padding:0 2px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;font-weight:500;overflow-wrap:anywhere;border:2px solid var(--accent);border-radius:6px;transform:translate(-50%,-50%) scale(1.08);box-shadow:0 8px 20px rgb(0 0 0/.28)}
 .p.lifted{opacity:.3!important}
-.edit .stage .p{transition:opacity .15s,filter .5s}
+.edit .stage .p{transition:opacity .15s,filter .5s,translate .16s ease-out}
+/* 插入到兩人中間：粗線標出位置，要讓位的人先往旁邊移一點 */
+#stage .seat.ins{position:relative;z-index:8}
+#stage .seat.ins::before{content:"";position:absolute;z-index:9;pointer-events:none;top:-7px;bottom:-7px;width:8px;left:calc(var(--d)*20% - 6px);border-radius:4px;background:var(--accent);box-shadow:0 0 0 2px var(--panel)}
+#stage .seat.ins.full::before{background:var(--muted);opacity:.7}
+#stage .p.aside{pointer-events:none}
 #stage .seat{transition:background-color .15s,box-shadow .15s}
 #stage .seat.hit{outline:0;background-color:color-mix(in srgb,var(--accent) 22%,var(--seat));box-shadow:0 0 0 3px var(--accent)}
 /* ---------- 目前曲目：編號用色塊、曲名放大加粗 ---------- */
@@ -605,18 +626,22 @@ body.fs #show .board.fit .seat,body.fs #show .seat{min-height:clamp(36px,calc((1
   <section class="panel" id="songPanel">
     <div class="row" style="justify-content:space-between"><div class="row"><h2>演出曲目順序</h2><button type="button" class="help" aria-label="說明" data-help="按「曲目管理」展開清單。
 ・按「編排」切換到那一首。
-・拖曲目編號，或按 ↑↓ 調整順序，可以跨上下半場。">？</button></div><div class="row"><button id="songFold"></button><button id="openAdd" class="primary">＋ 新增曲目</button></div></div>
+・拖曲目編號，或按 ↑↓ 調整順序，可以跨上下半場。
+・曲長：打 3:45 或 345 都是 3 分 45 秒，只打 4 是 4 分鐘；按 Enter 跳到下一首。上方自動加總上半場、下半場與全場，不含換場、掌聲與中場休息。">？</button></div><div class="row"><button id="songFold"></button><button id="openAdd" class="primary">＋ 新增曲目</button></div></div>
+    <div id="songTime" role="status" hidden></div>
     <div class="lists"><div id="songs" style="display:contents"></div><div class="col" id="tpls"></div></div>
   </section>
 
   <section class="panel" id="rosterPanel">
-    <div class="row" style="justify-content:space-between"><span class="row"><h2>團員名單</h2><button type="button" class="help" aria-label="說明" data-help="・1、2：設定這位團員唱第幾部，例如 S1 或 S2，全部曲目都會套用；再按一次取消。
+    <div class="row" style="justify-content:space-between"><span class="row"><h2>團員名單</h2><button type="button" class="help" aria-label="說明" data-help="・新增團員：在最上方輸入姓名，再按 S、A、T、B 就會加入那個聲部；多個人可用空格或頓號隔開。
+・1、2：設定這位團員唱第幾部，例如 S1 或 S2，全部曲目都會套用；再按一次取消。
 ・換聲部：把名字拖到另一個聲部就可以，例如從 Bass 拖到 Tenor；也可以按 ✎ 再選 S、A、T、B。所有曲目會一起改，站位不變。
 ・✎ 改名，× 刪除。
 ・拖聲部標題，可以整組上台。
 ・點名字後按「下台」就會下台，電腦也可以從台上拖回名單。
 ・手機與平板請長按再拖。">？</button></span><span class="row phone" id="partJump"><button class="p0" data-jump="0" aria-label="跳到 Soprano">S</button><button class="p1" data-jump="1" aria-label="跳到 Alto">A</button><button class="p2" data-jump="2" aria-label="跳到 Tenor">T</button><button class="p3" data-jump="3" aria-label="跳到 Bass">B</button></span><button id="rosterClose" class="phone">關閉 ✕</button></div>
     <button id="rosUp" class="primary">上傳團員名單</button>
+    <div id="addBox"><input id="addName" placeholder="新增團員：輸入姓名" aria-label="新增團員姓名" autocomplete="off" enterkeyhint="done"><div id="addTo" role="group" aria-label="選擇聲部後加入"><span>加入</span><button class="sw p0" data-addto="0" aria-label="加入 Soprano">S</button><button class="sw p1" data-addto="1" aria-label="加入 Alto">A</button><button class="sw p2" data-addto="2" aria-label="加入 Tenor">T</button><button class="sw p3" data-addto="3" aria-label="加入 Bass">B</button></div></div>
     <div id="roster" style="display:flex;flex-direction:column;gap:14px"></div>
     <div class="row"><button id="wipe">清空名單與曲目</button></div>
   </section>
@@ -660,7 +685,8 @@ body.fs #show .board.fit .seat,body.fs #show .seat{min-height:clamp(36px,calc((1
     <div class="scroll"><div class="board" id="editBoard"><div class="stage" id="stage"></div><svg class="arrows" aria-hidden="true"></svg></div></div>
     <div class="front">觀眾席／指揮</div>
     <div id="toolPanel">
-      <div class="trow"><span class="tl">調整<button type="button" class="help" aria-label="說明" data-help="・拖拉：選「個人」一次移動一人，選「整個聲部」整組一起移動，選「全體」台上所有人保持隊形一起平移（前區的人與項目不動）。
+      <div class="trow"><span class="tl">調整<button type="button" class="help" aria-label="說明" data-help="・拖拉「個人」時：放在某人身上是兩人對調；放在兩人中間（出現粗線）是插入，旁邊的人會自動讓出位置。
+・拖拉：選「個人」一次移動一人，選「整個聲部」整組一起移動，選「全體」台上所有人保持隊形一起平移（前區的人與項目不動）。
 ・對調：先點一個聲部，再點另一個，兩邊立刻互換位置；第二下也可以直接點台上的人。再點一次同一個聲部就取消。
 ・復原範本：回到這個隊形最初的站位。
 ・另存為範本：把目前的站位存起來，其他曲目可以套用。">？</button></span><div class="row">
@@ -771,6 +797,7 @@ body.fs #show .board.fit .seat,body.fs #show .seat{min-height:clamp(36px,calc((1
 <dialog id="addDlg" aria-label="新增曲目"><form id="addForm">
   <h2>新增曲目</h2>
   <label>曲名<input id="newSong" autocomplete="off"></label>
+  <label>曲長（可留空）<input id="newDur" autocomplete="off" placeholder="例如 3:45"></label>
   <fieldset><legend>場次</legend><label style="flex-direction:row"><input type="radio" name="act" value="1" checked>上半場</label><label style="flex-direction:row"><input type="radio" name="act" value="2">下半場</label></fieldset>
   <label>起始站位<select id="startFrom"></select></label>
   <div class="muted" id="addErr" role="alert"></div>
@@ -811,7 +838,7 @@ body.fs #show .board.fit .seat,body.fs #show .seat{min-height:clamp(36px,calc((1
         <button id="flip">團員視角</button>
         <button id="full">全螢幕<span class="phone"> ⛶</span></button>
         <button id="showDl">下載站位表</button>
-        <input id="find" placeholder="找我的名字" aria-label="找我的名字" size="10">
+        <button id="showLink">複製網址</button>
       </div>
       <div id="wings" hidden><div class="wing" id="wingL"></div><div class="wing" id="wingR"></div><div class="wing" id="wingN" hidden></div></div>
       <div class="front" id="frontTop" hidden>觀眾席／惠君</div>
@@ -921,6 +948,8 @@ function clean(d){
   c.templates.forEach(t=>{t.seats=t.seats||{};t.front=t.front||{};t.marks=t.marks||{};t.pitch=t.pitch||{};t.name=String(t.name||'未命名')});
   if(!c.frontRows){let n=1;[...c.songs.flatMap(x=>[x,...x.alts]),...c.templates].forEach(l=>Object.keys(l.front).forEach(k=>n=Math.max(n,+k.split(':')[1]+1)));c.frontRows=n}
   c.frontRows=Math.min(6,Math.max(1,c.frontRows|0));
+  /* dur：曲長（秒），沒填就不存 */
+  c.songs.forEach(x=>{const d=Math.round(+x.dur);if(d>0&&d<36000)x.dur=d;else delete x.dur});
   c.songs.forEach(x=>{x.note=String(x.note||'');x.cues=normCues(x.cues)});
   c.members.forEach(m=>m.name=String(m.name||''));
   c.members.forEach(m=>m.part=Math.min(3,Math.max(0,m.part|0)));
@@ -942,7 +971,7 @@ let view=viewOf(),mode='one',sel=null,hist=[],follow=true,showId=null,flip=false
 try{fold=JSON.parse(localStorage.getItem('choirFold'))||{}}catch(e){}
 try{me=localStorage.getItem('choirMe')}catch(e){}
 /* 手機預設先看全台，需要細調再按「放大編輯」 */
-let formOpen=false,awakeTried=false,fsOn=false,sortMode=(()=>{try{const v=localStorage.getItem('choirSort');return v==='old'||v==='made'?v:'new'}catch(e){return'new'}})(),editFit=matchMedia('(max-width:479px),(max-width:599px) and (pointer:coarse)').matches,showFit=true,songsOpen=false,cuesOpen=false,notesOpen=false,fileOpen=false,rosterOpen=false,snapAt='',readOnlyUser=false;
+let shownSize='',wide=null,formOpen=false,awakeTried=false,fsOn=false,sortMode=(()=>{try{const v=localStorage.getItem('choirSort');return v==='old'||v==='made'?v:'new'}catch(e){return'new'}})(),editFit=matchMedia('(max-width:479px),(max-width:599px) and (pointer:coarse)').matches,showFit=true,songsOpen=false,cuesOpen=false,notesOpen=false,fileOpen=false,rosterOpen=false,snapAt='',readOnlyUser=false;
 const viewer=()=>readOnlyUser||!!snapAt;
 let fileId='main',files=[],db=null,unsub=null,lf=null,docMissing=false,chain=Promise.resolve(),noteOpen=false;
 const song=()=>S.songs.find(s=>s.id===S.current)||S.songs[0];
@@ -1296,17 +1325,27 @@ async function connect(){
 /* ---------- 畫面 ---------- */
 function stageHTML(sg,opt){
   let k=S.half;
+  /* 手機：左右沒有站人的位置裁掉，只留最外側的人（opt.trim 是另外要保留的位置） */
+  let lo=S.extra>0?-2*k:-2*k-1,hi=lo+4*k+1;
   if(opt.trim){
-    const used=[sg].concat(opt.trim).filter(Boolean).flatMap(l=>[...Object.keys(l.seats).map(x=>+x.split(':')[1]),...Object.keys(l.front||{}).map(x=>+x.split(':')[2])]);
-    k=Math.min(S.half,Math.max(4,Math.ceil(Math.max(0,...used.map(Math.abs))/2)));
+    const at=[...Object.keys(sg.seats),...Object.keys(sg.front||{}),...opt.trim].map(x=>+x.split(':').pop()).filter(o=>o>=lo&&o<=hi);
+    if(at.length){
+      let a=Math.min(...at),b=Math.max(...at);
+      /* 人很少時至少留六格寬，姓名卡不會撐得過大 */
+      while(b-a<10&&(a>lo||b<hi)){if(a>lo)a--;if(b<hi)b++}
+      lo=a;hi=b;k=Math.max(1,Math.ceil(Math.max(-lo,hi)/2));
+    }
   }
   const sign=opt.flip?-1:1,cmp=opt.cmp||null,front=sg.front||{},short=n=>opt.fit?n.replace('合唱台','台').replace('地面層','地面').replace('前區','前'):n;
-  const lo=S.extra>0?-2*k:-2*k-1,hi=lo+4*k+1,min=opt.flip?-hi:lo,end=4*k+5,marks=sg.marks;
-  const col=h=>`${h*sign-min+2} / span 2;--x:${(h*sign/(2*k+1)).toFixed(4)}`,dsg=songOf(sg);
+  const min=opt.flip?-hi:lo,end=hi-lo+4,evens=[];for(let h=lo;h<=hi;h++)if(h%2===0)evens.push(h);
+  const marks=sg.marks;
+  const col=h=>`${h*sign-min+2} / span 2;--x:${(h*sign/(2*k+1)).toFixed(4)}`,dsg=songOf(sg),edge=h=>opt.trim?Math.max(-1,Math.min(1,(h+Math.sign(h))*sign/(2*k+1))).toFixed(4):h*sign<0?-1:1;
   const used=l=>l&&Object.keys(l.front||{}).length>0;
   const showFront=opt.edit||opt.ref||opt.front;
   let rows=[...levels().map(r=>({r})),{num:true}];
-  if(showFront)for(let f=0;f<S.frontRows;f++)rows.push({f});
+  /* 展示畫面只列出這一首真的有放人或物品的前區 */
+  const usedRow=f=>opt.edit||opt.ref||Object.keys(front).some(k=>k.startsWith(`F:${f}:`)&&front[k]&&(member(front[k].m)||front[k].t));
+  if(showFront)for(let f=0;f<S.frontRows;f++)if(usedRow(f))rows.push({f});
   if(opt.flip)rows=[...rows.filter(x=>x.f!==undefined).reverse(),...levels().reverse().map(r=>({r})),{num:true}];
   const person=(m,key,inFront)=>{
     const cls=['p'],t=marks[m.id],tag=inFront?(front[key]||{}).t:'';
@@ -1316,19 +1355,18 @@ function stageHTML(sg,opt){
     if(opt.me===m.id)cls.push('me');
     if(sel===m.id&&(opt.edit||opt.ref))cls.push('sel');
     if(cmp&&(inFront?(cmp.front||{})[key]?.m:cmp.seats[key])!==m.id)cls.push('moved');
-    if(opt.find&&m.name.toLowerCase().includes(opt.find))cls.push('found');
     const x=inFront&&opt.edit?`<button class="fx" data-fx="${key}" aria-label="從前區移除 ${esc(m.name)}">×</button>`:'';
     return `<div class="${cls.join(' ')}" data-who="${esc(m.id)}" ${opt.edit?`data-m="${esc(m.id)}" ${inFront?`data-from="${key}"`:''} tabindex="0"`:''} title="${PARTS[m.part]}${sub?' '+PSHORT[m.part]+sub:''} ${esc(m.name)}${t?'・'+esc(t):''}（${posText(key)}）"><span>${esc(m.name)}</span>${tags(sg,m.id)}${tag?`<small class="tag2">${esc(tag)}</small>`:''}${sub?`<i class="dv">${PSHORT[m.part]}${sub}</i>`:''}${x}</div>`;
   };
   let html='';
   rows.forEach((row,i)=>{
-    const at=`grid-row:${i+1}`,label=n=>`<div class="lab plat" style="${at};grid-column:1;--x:-1">${short(n)}</div>`,tail=n=>`<div class="lab plat" style="${at};grid-column:${end};--x:1">${short(n)}</div>`;
+    const at=`grid-row:${i+1}`,label=n=>`<div class="lab plat" style="${at};grid-column:1;--x:${edge(opt.flip?hi:lo)}">${short(n)}</div>`,tail=n=>`<div class="lab plat" style="${at};grid-column:${end};--x:${edge(opt.flip?lo:hi)}">${short(n)}</div>`;
     if(row.num){
-      for(let h=-2*k;h<=2*k;h+=2)html+=`<div class="lab num" style="${at};grid-column:${col(h)}">${Math.abs(h)/2+1}</div>`;
+      for(const h of evens)html+=`<div class="lab num" style="${at};grid-column:${col(h)}">${Math.abs(h)/2+1}</div>`;
       html+=tail(opt.fit?'中':'Center');
     }else if(row.f!==undefined){
       const name='前區'+(row.f+1);html+=label(name);
-      for(let h=-2*k;h<=2*k;h+=2){
+      for(const h of evens){
         const key=`F:${row.f}:${h}`,it=front[key],m=it&&member(it.m);
         let p='';
         if(m)p=person(m,key,true);
@@ -1347,7 +1385,7 @@ function stageHTML(sg,opt){
     }
   });
   const lw=opt.fit?18:opt.edit||opt.ref?50:56;
-  return {html,fit:!!opt.fit,cols:`${lw}px repeat(${4*k+3},minmax(${opt.fit?0:opt.edit||opt.ref?17:23}px,1fr)) ${lw}px`};
+  return {html,fit:!!opt.fit,cols:`${lw}px repeat(${hi-lo+2},minmax(${opt.fit?0:opt.edit||opt.ref?17:23}px,1fr)) ${lw}px`};
 }
 /* 播放換位時若剛好同步或重畫：站位沒變就讓動畫播完，站位變了就停止並清掉離場中的姓名，避免對照組的人殘留在台上 */
 /* key：目前是哪一個隊形。兩首站位完全相同時畫面內容也相同，要靠 key 才知道已經換曲 */
@@ -1364,7 +1402,7 @@ function bend(stage,flipped){
   if(!arcOn)return;
   const nums=[...stage.querySelectorAll('.lab.num')];if(nums.length<2||!stage.offsetWidth)return;
   const mid=c=>c.offsetLeft+c.offsetWidth/2,X=c=>+c.style.getPropertyValue('--x'),a=nums[0],b=nums[nums.length-1];
-  const half=(mid(b)-mid(a))/(X(b)-X(a)),x0=mid(a)-X(a)*half,dir=flipped?-1:1,sag=Math.min(110,half*2*.07);
+  const half=(mid(b)-mid(a))/(X(b)-X(a)),x0=mid(a)-X(a)*half,dir=flipped?-1:1,sag=Math.min(110,half*2*.07,fsOn?innerHeight*.13:110);
   stage._sag=dir*sag;stage._rot=dir*Math.atan(2*sag/half);
   stage.style.setProperty('--sag',stage._sag+'px');stage.style.setProperty('--rot',stage._rot+'rad');
   stage.style[flipped?'paddingTop':'paddingBottom']=sag+16+'px';stage.style[flipped?'paddingBottom':'paddingTop']='12px';
@@ -1373,6 +1411,30 @@ function bend(stage,flipped){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','bands');svg.setAttribute('width',stage.offsetWidth);svg.setAttribute('height',stage.offsetHeight);
   svg.innerHTML=[...rows.values()].map(c=>{const y=c.offsetTop+c.offsetHeight/2,e=stage._sag*.98;return `<path d="M${x0-half*.99} ${y+e}Q${x0} ${y-e} ${x0+half*.99} ${y+e}" style="fill:none;stroke:var(--line);opacity:.55;stroke-width:${c.offsetHeight+4}"/>`}).join('');
   stage.prepend(svg);
+}
+/* 手機一般展示畫面：格子變寬時，姓名也跟著放大 */
+function fitFont(){
+  const st=$('showStage'),c=st.querySelector('.seat');if(fsOn||!c||!(isPhone()||shortLand.matches)||!st.parentElement.classList.contains('fit')){st.style.removeProperty('--pf');return false}
+  const w=c.offsetWidth;st.style.setProperty('--pf',(w>=36?Math.min(22,(w-5)/2.25):Math.max(11,Math.min(17,w-9))).toFixed(1)+'px');return true;
+}
+/* 手機／平板全螢幕：量出下方操作列以外的高度，把每一排座位縮放到整張站位圖剛好放得下，不需要上下捲動 */
+function fitScreen(){
+  const st=$('showStage'),box=$('show'),b=document.body,bar=$('fsBar');
+  if(!fsOn){b.classList.remove('fsfit');box.style.removeProperty('--fsb');return false}
+  if($('fsInfo').classList.contains('open')&&b.classList.contains('fsfit'))return false;
+  b.classList.add('fsfit');box.style.setProperty('--fsb',bar.offsetHeight+6+'px');
+  const seats=[...st.querySelectorAll('.seat')],rows=new Set(seats.map(c=>c.style.gridRow||c.style.gridRowStart)).size;if(!rows)return false;
+  const cs=getComputedStyle(box),room=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),big=Math.min(innerWidth,innerHeight)>=600?130:96;
+  /* 先用固定高度量出座位以外（編號列、間距、弧形留白）佔多少 */
+  st.style.setProperty('--fsh','20px');st.style.setProperty('--fsf','6px');
+  const rest=box.querySelector('.showmain').offsetHeight-20*rows,h=Math.max(12,Math.min(big,Math.floor((room-rest)/rows)));
+  st.style.setProperty('--fsh',h+'px');
+  /* 字級：兩個字的名字盡量排成一行，再縮到每個名字都完整放得下 */
+  const ps=[...st.querySelectorAll('.seat .p')],w=seats[0].offsetWidth;
+  let f=Math.min(26,h*.62,w>=36?(w-5)/2.25:Math.min(17,w-9));
+  const over=()=>ps.some(p=>{const t=p.querySelector('span');return t&&(t.offsetHeight>p.clientHeight||t.scrollWidth>p.clientWidth+1)});
+  for(;f>6;f-=.5){st.style.setProperty('--fsf',f+'px');if(!over())break}
+  return true;
 }
 const bendY=(stage,c)=>{const x=+c.style.getPropertyValue('--x')||0;return(stage._sag||0)*x*x};
 const bendA=(stage,c)=>(+c.style.getPropertyValue('--x')||0)*(stage._rot||0);
@@ -1386,7 +1448,13 @@ const recentre=()=>document.querySelectorAll('.scroll').forEach(x=>delete x.data
 /* ---------- 換位路線與動畫 ---------- */
 const INK=['--s-ink','--a-ink','--t-ink','--b-ink'];
 const cell=(stage,key)=>key&&stage.querySelector(`[data-at="${key}"]`);
-function centre(stage,key){const c=cell(stage,key);return c&&{x:c.offsetLeft+c.offsetWidth/2,y:c.offsetTop+bendY(stage,c)+c.offsetHeight/2}}
+function centre(stage,key){const c=cell(stage,key);if(!c)return c;const q=c.getBoundingClientRect(),z=stage.getBoundingClientRect();return{x:q.left+q.width/2-z.left-stage.clientLeft,y:q.top+q.height/2-z.top-stage.clientTop}}
+/* 前區沒有顯示時，用同一直排、靠觀眾席那一側的舞台邊緣代表那個位置 */
+function frontEdge(stage,key){
+  if(!key||!isFront(key)||cell(stage,key))return null;
+  const c=cell(stage,'0:'+key.split(':')[2]);if(!c)return null;
+  return{c,x:c.offsetLeft+c.offsetWidth/2,w:c.offsetWidth,h:c.offsetHeight};
+}
 /* 路線畫在格子下緣，盡量不蓋住姓名。只有一條（看自己的路線）時用大尺寸並標「起」；多條時縮小避免糊成一片 */
 const edgeOf=(stage,key,top)=>{const c=cell(stage,key);return c&&{x:c.offsetLeft+c.offsetWidth/2,y:c.offsetTop+bendY(stage,c)+(top?3:c.offsetHeight-3)}};
 function drawArrows(stage,list){
@@ -1437,7 +1505,7 @@ function drawRoute(stage,m,rt){
   const svg=stage.nextElementSibling;svg.setAttribute('width',stage.offsetWidth);svg.setAttribute('height',stage.offsetHeight);
   if(!rt||!rt.seg.length){svg.innerHTML='';return}
   const W=stage.offsetWidth,H=stage.offsetHeight,ink=`var(${INK[m.part]})`,pale=`color-mix(in srgb,${ink} var(--pale,42%),var(--panel))`,sideX=s=>(flip?s:s==='L'?'R':'L')==='L'?10:W-10;
-  const box=k=>{const e=cell(stage,k);return e&&{x:e.offsetLeft+e.offsetWidth/2,t:e.offsetTop+bendY(stage,e),h:e.offsetHeight,w:e.offsetWidth}};
+  const box=k=>{const e=cell(stage,k),v=frontEdge(stage,k);if(v)return{x:v.x,t:flip?6-v.h:H-6,h:v.h,w:v.w};return e&&{x:e.offsetLeft+e.offsetWidth/2,t:e.offsetTop+bendY(stage,e),h:e.offsetHeight,w:e.offsetWidth}};
   const paths=[],pills=[],segs=rt.seg.map(s=>{const here=box(s.out?s.from:s.to);if(!here)return null;const far=s.side?{...here,x:sideX(s.side)}:box(s.out?s.to:s.from);return far&&{...s,here,far}}).filter(Boolean);
   /* 兩段路在這一格接在一起時左右錯開 */
   const dir=s=>Math.sign(s.far.x-s.here.x),off=segs.length<2?[0]:dir(segs[0])<=dir(segs[1])?[-1,1]:[1,-1];
@@ -1486,7 +1554,7 @@ function hideArrows(stage,ms){
   if(ms)g.animate([{opacity:0},{opacity:1}],{duration:600,delay:ms,fill:'backwards'});
 }
 function animate(stage,list,force,ctx,quick,hand){
-  if(stage.getAnimations)stage.getAnimations({subtree:true}).forEach(a=>a.cancel());
+  if(stage.getAnimations){stage.getAnimations({subtree:true}).forEach(a=>a.cancel());stage.closest('.scroll').getAnimations().forEach(a=>a.cancel())}
   stage.querySelectorAll('.moving').forEach(e=>e.classList.remove('moving'));clearUnder(stage);
   stage.parentElement.querySelectorAll('.fly').forEach(x=>x.remove());
   if(!stage.animate)return toast('這個瀏覽器不支援播放動畫');
@@ -1502,13 +1570,19 @@ function animate(stage,list,force,ctx,quick,hand){
   if(ctx&&sc){sc.classList.add('slide');setTimeout(()=>sc.classList.remove('slide'),timing.delay+timing.duration+400)}
   if(stage.querySelector('.p.me')&&list.length){stage.classList.add('spot');stage._spot=setTimeout(()=>stage.classList.remove('spot'),timing.delay+timing.duration+600)}
   list.forEach(x=>{
-    const to=cell(stage,x.to),el=to&&to.querySelector('[data-who]'),a=centre(stage,x.from),b=centre(stage,x.to);
+    const to=cell(stage,x.to),el=to&&to.querySelector('[data-who]'),a=centre(stage,x.from),b=centre(stage,x.to),fe=el&&b&&frontEdge(stage,x.from);
     if(el&&hand&&hand.id===x.m.id){
       const q=to.getBoundingClientRect();el.classList.add('moving');
       el.animate([{transform:inCell(stage,to,hand.x-q.left-q.width/2,hand.y-q.top-q.height/2)},{transform:'translate(0,0)'}],timing).onfinish=()=>el.classList.remove('moving');
+    }else if(fe){
+      /* 上一首在前區、這一首不顯示前區：從觀眾席那一側（半透明）走上台 */
+      const y=flip&&stage===$('showStage')?fe.h/2:stage.offsetHeight-fe.h/2;el.classList.add('moving');
+      el.animate([{transform:inCell(stage,to,fe.x-b.x,y-b.y),opacity:.6},{opacity:1,offset:.25},{transform:'translate(0,0)',opacity:1}],timing).onfinish=()=>el.classList.remove('moving');
     }else if(el&&a&&b){
       el.classList.add('moving');
-      const an=el.animate([{transform:inCell(stage,to,a.x-b.x,a.y-b.y)},{transform:'translate(0,0)'}],timing);
+      /* 弧形合唱台每一格角度不同：出發時轉成前一格的角度，走到新位置再轉正 */
+      const turn=bendA(stage,cell(stage,x.from))-bendA(stage,to),push=hand&&hand.off&&hand.off[x.m.id]||0;
+      const an=el.animate([{transform:`${inCell(stage,to,a.x-b.x,a.y-b.y)} rotate(${turn}rad) translate(${push}px,0)`},{transform:'translate(0,0) rotate(0rad) translate(0,0)'}],timing);
       an.onfinish=()=>el.classList.remove('moving');
     }else if(el&&b){
       const sd=ctx&&ctx.enter(x.m),c=cell(stage,x.to);
@@ -1517,7 +1591,9 @@ function animate(stage,list,force,ctx,quick,hand){
     }else if(a){
       const c=cell(stage,x.from),g=document.createElement('div');
       g.className='p fly '+x.cls;g.textContent=x.m.name;if(x.sub){const i=document.createElement('i');i.className='dv';i.textContent=PSHORT[x.m.part]+x.sub;g.append(i)}
-      Object.assign(g.style,{left:c.offsetLeft+2+'px',top:c.offsetTop+bendY(stage,c)+2+'px',rotate:bendA(stage,c)+'rad',width:c.offsetWidth-4+'px',height:c.offsetHeight-4+'px',position:'absolute'});
+      const gap=c.clientLeft+(parseFloat(getComputedStyle(c).paddingLeft)||0);
+      Object.assign(g.style,{boxSizing:'border-box',left:a.x-c.offsetWidth/2+gap+'px',top:a.y-c.offsetHeight/2+gap+'px',rotate:bendA(stage,c)+'rad',width:c.offsetWidth-gap*2+'px',height:c.offsetHeight-gap*2+'px',position:'absolute'});
+      const like=stage.querySelector('.seat .p');if(like)g.style.fontSize=getComputedStyle(like).fontSize;
       stage.parentElement.appendChild(g);
       const sd=ctx&&ctx.exit(x.m);
       g.animate(sd?[{transform:'translate(0,0)'},{transform:inCell(stage,c,sideX(sd,c),0)}]:[{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.4)'}],{...timing,fill:'both'}).onfinish=()=>g.remove();
@@ -1584,6 +1660,26 @@ function renderHome(){
     return `<article class="concert${f.id===fileId?' cur':''}" data-file="${esc(f.id)}"><h3>${esc(f.name)}${!fbMode&&!viewer()&&(f.data||{}).unlisted?' <small class="muted">（未公開）</small>':''}</h3><div class="muted">${esc(f.date||'未設定日期')}　｜　${n} 首曲目　｜　${m} 位團員</div>${viewer()||fbMode?'':`<label class="vis"><input type="checkbox" data-vis ${(f.data||{}).unlisted?'':'checked'} ${writable?'':'disabled'}> 顯示在列表</label>`}<div class="row">${viewer()?'<button class="primary" data-go="show">觀看</button>':`<button class="primary" data-go="edit">${fbMode||passOk?'進入編排':'🔒 進入編排'}</button>${fbMode?'<button data-go="link">複製展示網址</button>':''}<button data-go="del" style="margin-left:auto" ${can&&list.length>1?'':'disabled'} ${list.length>1?'':'title="至少要保留一場音樂會"'}>刪除</button>`}</div></article>`}).join('');
   $('newFile').disabled=$('openFileBtn').disabled=!can;
 }
+/* 曲長：3:45、345、3分45秒 都可以；只打一兩位數字當作分鐘。看不懂時回傳 null */
+function readDur(v){
+  const t=String(v).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\s/g,'');if(!t)return 0;
+  let m,h=0,a=0,b=0;
+  if(m=t.match(/^(\d{1,2})$/))a=+m[1];
+  else if(m=t.match(/^(\d{1,2})(\d\d)$/)){a=+m[1];b=+m[2]}
+  else if(m=t.match(/^(?:(\d)[:：])?(\d{1,3})[:：.．'’′](\d{1,2})["”″]?$/)){h=+(m[1]||0);a=+m[2];b=+m[3]}
+  else if((m=t.match(/^(?:(\d{1,3})分鐘?)?(?:(\d{1,2})秒)?$/))){a=+(m[1]||0);b=+(m[2]||0)}
+  else return null;
+  const sum=h*3600+a*60+b;return b>59||sum>=36000?null:sum;
+}
+const durText=n=>n?`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`:'';
+const durLong=n=>[n>=3600?Math.floor(n/3600)+' 小時':'',Math.floor(n%3600/60)+' 分',n%60?n%60+' 秒':''].filter(Boolean).join(' ');
+const durSum=list=>({n:list.reduce((t,x)=>t+(x.dur||0),0),miss:list.filter(x=>!x.dur).length});
+function renderDur(){
+  const box=(name,list)=>{const{n,miss}=durSum(list);return list.length?`<span class="dursum"><b>${name}</b><strong>${n?durLong(n):'—'}</strong>${n&&miss?`<small>${miss} 首未填</small>`:''}</span>`:''};
+  /* 只有展開曲目管理時才顯示 */
+  $('songTime').innerHTML=songsOpen?box('上半場',S.songs.filter(x=>x.act===1))+box('下半場',S.songs.filter(x=>x.act===2))+box('全場',S.songs):'';
+  $('songTime').hidden=!$('songTime').innerHTML;
+}
 const foldHead=(key,name,count,drop)=>`<button type="button" class="acthead" data-fold="${key}" ${drop?`data-act-head="${key}"`:''} aria-expanded="${!fold[key]}"><span>${fold[key]?'▸':'▾'} ${name}</span><small class="muted">${count}</small></button>`;
 function toggleFold(key){fold[key]=!fold[key];try{localStorage.setItem('choirFold',JSON.stringify(fold))}catch(e){}render()}
 function actGroups(item,empty){
@@ -1592,8 +1688,7 @@ function actGroups(item,empty){
 const jumpOptions=cur=>[1,2].map(a=>`<optgroup label="${ACTS[a]}">${S.songs.filter(s=>s.act===a).map((s,i)=>`<option value="${esc(s.id)}"${s.id===cur?' selected':''}>${i+1}. ${esc(s.title)}</option>`).join('')}</optgroup>`).join('');
 const options=(list,value)=>list.map(([v,t])=>`<option value="${esc(v)}"${v===value?' selected':''}>${esc(t)}</option>`).join('');
 function renderRoster(sg,can){
-  const el=document.activeElement,typing=el&&el.dataset.add!==undefined?el.dataset.add:null,renFocus=el&&el.dataset.ren!==undefined;
-  const drafts=[...document.querySelectorAll('[data-add]')].map(x=>x.value);
+  const el=document.activeElement,renFocus=el&&el.dataset.ren!==undefined;
   if(renaming&&!member(renaming))renaming=null;
   const keepTop=$('rosterPanel').scrollTop;
   $('roster').innerHTML=PARTS.map((n,i)=>{
@@ -1601,14 +1696,12 @@ function renderRoster(sg,can){
     const chip=m=>{
       const k=whereOf(m.id),state=k?'p'+m.part:'off';
       if(renaming===m.id)return `<span class="chip p${m.part}"><input data-ren="${esc(m.id)}" value="${esc(renameDraft)}" aria-label="新名字">${PSHORT.map((c,q)=>`<button class="rp p${q}${q===m.part?' on':''}" data-rp="${esc(m.id)}:${q}" aria-pressed="${q===m.part}" aria-label="換到 ${PARTS[q]}">${c}</button>`).join('')}<button class="x" data-renok="${esc(m.id)}" aria-label="確認改名">✓</button></span>`;
-      return `<span class="chip ${state}${sel===m.id?' sel':''}" data-m="${esc(m.id)}" tabindex="0" title="${k?posText(k):'尚未上台'}">${k?'':`<i class="dot p${m.part}" style="background:var(--${'satb'[m.part]}-ink)"></i>`}<span>${marksOf(sg,m.id).map(sym).join('')}${esc(m.name)}${!editTpl&&subOf(song(),m)!==(m.sub||0)?` <small>本曲 ${subName(song(),m)||'不分'}</small>`:''}</span>${[1,2].map(v=>`<button class="sub12${m.sub===v?' on':''}" data-ms="${esc(m.id)}:${v}" aria-pressed="${m.sub===v}" aria-label="${esc(m.name)} 設為 ${PSHORT[m.part]}${v}" ${can?'':'disabled'}>${v}</button>`).join('')}<button class="x" data-edit="${esc(m.id)}" aria-label="編輯 ${esc(m.name)}" ${can?'':'disabled'}>✎</button><button class="x" data-del="${esc(m.id)}" aria-label="刪除 ${esc(m.name)}" ${can?'':'disabled'}>×</button></span>`;
+      return `<span class="chip ${state}${sel===m.id?' sel':''}" data-m="${esc(m.id)}" tabindex="0" title="${k?posText(k):'尚未上台'}">${k?'':`<i class="dot p${m.part}" style="background:var(--${'satb'[m.part]}-ink)"></i>`}<span>${esc(m.name)}${marksOf(sg,m.id).map(sym).join('')}${!editTpl&&subOf(song(),m)!==(m.sub||0)?` <small>本曲 ${subName(song(),m)||'不分'}</small>`:''}</span>${[1,2].map(v=>`<button class="sub12${m.sub===v?' on':''}" data-ms="${esc(m.id)}:${v}" aria-pressed="${m.sub===v}" aria-label="${esc(m.name)} 設為 ${PSHORT[m.part]}${v}" ${can?'':'disabled'}>${v}</button>`).join('')}<button class="x" data-edit="${esc(m.id)}" aria-label="編輯 ${esc(m.name)}" ${can?'':'disabled'}>✎</button><button class="x" data-del="${esc(m.id)}" aria-label="刪除 ${esc(m.name)}" ${can?'':'disabled'}>×</button></span>`;
     };
     const group=(label,list,cls)=>list.length?`<div class="grouplab ${cls}">${label} ${list.length}</div><div class="chips">${list.map(chip).join('')}</div>`:'';
     const off=ms.filter(m=>!whereOf(m.id));
-    return `<div class="part" data-ps="${i}"><div class="parthead p${i}" data-part="${i}"><span>⠿ ${n}</span><small>台上 ${on}／${ms.length}</small></div>${ms.length?`<div class="subline">${[1,2,0].map(v=>[v,ms.filter(m=>(m.sub||0)===v).length]).filter(([v,c])=>v||c).map(([v,c])=>`<span class="cnt"><i>${v?PSHORT[i]+v:'未分部'}</i><b>${c}</b> 人</span>`).join('')}</div>`:''}${group('未上台',off,'off')}${group('台上',ms.filter(m=>whereOf(m.id)),'')}${ms.length?'':'<span class="muted">尚無團員</span>'}<div class="addrow"><input data-add="${i}" placeholder="新增 ${n} 團員" aria-label="新增 ${n} 團員" ${can?'':'disabled'}><button data-addbtn="${i}" ${can?'':'disabled'}>新增</button></div></div>`}).join('');
-  document.querySelectorAll('[data-add]').forEach((x,i)=>x.value=drafts[i]||'');
+    return `<div class="part" data-ps="${i}"><div class="parthead p${i}" data-part="${i}"><span>⠿ ${n}</span><small>台上 ${on}／${ms.length}</small></div>${ms.length?`<div class="subline">${[1,2,0].map(v=>[v,ms.filter(m=>(m.sub||0)===v).length]).filter(([v,c])=>v||c).map(([v,c])=>`<span class="cnt"><i>${v?PSHORT[i]+v:'未分部'}</i><b>${c}</b> 人</span>`).join('')}</div>`:''}${group('未上台',off,'off')}${group('台上',ms.filter(m=>whereOf(m.id)),'')}${ms.length?'':'<span class="muted">尚無團員</span>'}</div>`}).join('');
   $('rosterPanel').scrollTop=keepTop;
-  if(typing!==null)document.querySelector(`[data-add="${typing}"]`).focus();
   const r=document.querySelector('[data-ren]');if(r&&renFocus)r.focus();
 }
 function fillNote(box,sg){
@@ -1788,8 +1881,9 @@ function renderEdit(){
     h.replaceChildren(mk('ctno',editTpl?'範本':songLabel(cur)),mk('ctname',editTpl?sg.name:cur.title),...(part?[mk('ctform',part)]:[]))}
   const n=S.members.filter(m=>whereOf(m.id)).length;
   $('count').textContent=`台上 ${n} 人，未上台 ${S.members.length-n} 人`;
-  if(!(document.activeElement&&document.activeElement.dataset.title))
-    $('songs').innerHTML=actGroups((s,i)=>{const all=S.songs.indexOf(s),cur=!editTpl&&s===song();return `<div class="song${cur?' cur':''}" data-song="${esc(s.id)}"><span class="grip" data-grip="${esc(s.id)}">⠿ ${i+1}</span><input data-title="${esc(s.id)}" value="${esc(s.title)}" aria-label="曲名" ${can?'':'disabled'}>${usedForms(s).length>1?`<span class="hasnote">${usedForms(s).length} 個演出隊形</span>`:''}${formsOf(s).length>usedForms(s).length?'<span class="hasnote">有備案</span>':''}${s.note.trim()?'<span class="hasnote" title="有指揮備註">備註</span>':''}<button data-act="open" class="${cur?'on':''}">編排</button><button data-act="up" ${can&&(all||s.act===2)?'':'disabled'} aria-label="上移">↑</button><button data-act="down" ${can&&(all<S.songs.length-1||s.act===1)?'':'disabled'} aria-label="下移">↓</button><button data-act="del" ${S.songs.length>1&&can?'':'disabled'} aria-label="刪除曲目">刪</button></div>`},'尚無曲目');
+  renderDur();
+  if(!(document.activeElement&&(document.activeElement.dataset.title||document.activeElement.dataset.dur)))
+    $('songs').innerHTML=actGroups((s,i)=>{const all=S.songs.indexOf(s),cur=!editTpl&&s===song();return `<div class="song${cur?' cur':''}" data-song="${esc(s.id)}"><span class="grip" data-grip="${esc(s.id)}">⠿ ${i+1}</span><input data-title="${esc(s.id)}" value="${esc(s.title)}" aria-label="曲名" ${can?'':'disabled'}><input class="dur" data-dur="${esc(s.id)}" value="${durText(s.dur)}" placeholder="曲長" title="曲長，例如 3:45" aria-label="${esc(s.title)} 的曲長（分:秒）" autocomplete="off" enterkeyhint="next" ${can?'':'disabled'}>${usedForms(s).length>1?`<span class="hasnote">${usedForms(s).length} 個演出隊形</span>`:''}${formsOf(s).length>usedForms(s).length?'<span class="hasnote">有備案</span>':''}${s.note.trim()?'<span class="hasnote" title="有指揮備註">備註</span>':''}<span class="sact"><button data-act="open" class="${cur?'on':''}">編排</button><button data-act="up" ${can&&(all||s.act===2)?'':'disabled'} aria-label="上移">↑</button><button data-act="down" ${can&&(all<S.songs.length-1||s.act===1)?'':'disabled'} aria-label="下移">↓</button><button data-act="del" ${S.songs.length>1&&can?'':'disabled'} aria-label="刪除曲目">刪</button></span></div>`},'尚無曲目');
   $('tpls').innerHTML=foldHead('saved','站位範本',S.templates.length+' 個',false)+(fold.saved?'':S.templates.map(t=>`<div class="song${editTpl===t.id?' cur':''}" data-tpl="${esc(t.id)}"><button class="name" data-t="open" title="點開編輯範本">${esc(t.name)}</button><button data-t="use" ${can&&!editTpl?'':'disabled'}>套用到本曲</button><button data-t="del" ${can?'':'disabled'} aria-label="刪除站位">刪</button></div>`).join('')||'<div class="nosong">尚無範本</div>');
   const m=member(sel);$('selbar').hidden=!m;
   if(m){$('offStage').disabled=!can||!whereOf(m.id);$('selName').textContent=m.name;$('unmark').disabled=!can||!(sg.marks[m.id]||sg.pitch[m.id]);$('markBtn').disabled=!can}
@@ -1806,7 +1900,7 @@ function renderEdit(){
   $('mOne').className=mode==='one'?'on':'';$('mPart').className=mode==='part'?'on':'';$('mAll').className=mode==='all'?'on':'';$('editArrows').className=editArrows?'on':'';
   $('risers').textContent=S.risers;$('shift').textContent=S.extra>0?'靠右':'靠左';
   $('side').textContent=S.half+1;
-  ['fFewer','fMore','openAdd','saveBtn','clear','quickBtn','quickGo','centerBtn','roleAdd','narrow','wide','fewer','more','shift','rosUp'].forEach(i=>$(i).disabled=!can);
+  ['fFewer','fMore','openAdd','saveBtn','clear','quickBtn','quickGo','centerBtn','roleAdd','narrow','wide','fewer','more','shift','rosUp','addName'].forEach(i=>$(i).disabled=!can);
   $('tplTitle').disabled=!can;
   $('undo').disabled=!can||!hist.length;$('undo').title='上一步：還原站位、團員與標記的變更';
   $('restore').disabled=!can||!!editTpl;$('restore').title=editTpl?'範本編輯中無法使用':'回到'+((sg.origin||{}).name||'起始站位');
@@ -1817,22 +1911,23 @@ const stepName=x=>x.count>1?`演出隊形 ${x.n+1}／${x.count}`:'';
 function renderShow(){
   const list=steps();
   if(follow||!list.some(x=>x.id===showId)){showId=followId();if(S!==L)follow=false}
-  const i=list.findIndex(x=>x.id===showId),now_=list[i],cur=now_.song,sg=now_.layout,prior=list[i-1]||null,before=prior&&prior.layout,after=(list[i+1]||{}).layout,find=$('find').value.trim().toLowerCase();
+  const i=list.findIndex(x=>x.id===showId),now_=list[i],cur=now_.song,sg=now_.layout,prior=list[i-1]||null,before=prior&&prior.layout,after=(list[i+1]||{}).layout;
   $('showList').innerHTML=actGroups((s,n)=>{const mine=list.filter(x=>x.song===s);return `<button class="pick${s===cur&&mine.length<2?' on':''}" data-pick="${esc(mine[0].id)}"><b>${n+1}</b><span>${esc(s.title)}</span></button>`+(mine.length>1?`<div class="row" style="padding-left:22px">${mine.map(x=>`<button data-pick="${esc(x.id)}" class="${x.id===showId?'on':''}">演出隊形 ${x.n+1}</button>`).join('')}</div>`:'')},'尚無曲目');
   $('showNo').textContent=[S.name,S.date,songLabel(cur),stepName(now_),S!==L&&!viewer()?`定稿版本（${finalWhen()}）`:''].filter(Boolean).join('　｜　')+(prior&&prior.song.act!==cur.act?'（中場休息後）':'');
   $('showTitle').textContent=cur.title;
   const mine=me&&member(me),now=mine&&whereOf(me,sg),was=mine&&before&&whereOf(me,before),moved=!!(mine&&before&&was!==now);
   const hasFront=l=>l&&Object.keys(l.front||{}).length>0;
-  const fit=(isPhone()||shortLand.matches||(touchy()&&(fsOn||innerWidth<=1150)))&&showFit,x=stageHTML(sg,{flip,find,me:mine?me:null,origin:moved?was:null,front:hasFront(sg)||hasFront(before)||!!(mine&&hasFront(after)),fit,trim:fit&&[before,mine&&after]}),sig=x.cols+x.html;
+  const fit=(isPhone()||shortLand.matches||(touchy()&&(fsOn||innerWidth<=1150)))&&(showFit||fsOn),x=stageHTML(sg,{flip,me:mine?me:null,origin:moved?was:null,front:hasFront(sg),fit,trim:(fit||isPhone()||shortLand.matches)&&[(tour?list.map(y=>y.layout):wide===showId&&before?[before]:[]).flatMap(l=>[...Object.keys(l.seats),...Object.keys(l.front||{})]),mine?[was,after&&whereOf(me,after)]:[]].flat().filter(Boolean)}),sig=x.cols+x.html;
   $('showZoom').hidden=!(isPhone()||shortLand.matches||touchy());$('showZoom').textContent=showFit?'放大':'看全台';
   $('showJump').innerHTML=options(list.map(x=>[x.id,`${songLabel(x.song)}　${x.song.title}${x.count>1?'（'+stepName(x)+'）':''}`]),showId);
   if(shownId!==showId)$('fromTag').hidden=true;
   const changed=shownId!==null&&shownId!==showId,from=changed&&(list.find(x=>x.id===shownId)||{}).layout;
+  const size=[innerWidth,innerHeight,arcOn,fsOn,me].join(),calm=sig===shownSig&&!changed&&size===shownSize&&$('showStage')._play>Date.now();shownSize=size;
   if(sig!==shownSig||changed){
     $('showStage').parentElement.querySelectorAll('.fly').forEach(f=>f.remove());
     putStage($('showStage'),x,showId);shownSig=sig;
   }
-  shownId=showId;bend($('showStage'),flip);
+  shownId=showId;if(!calm){bend($('showStage'),flip);if(fitScreen()||fitFont())bend($('showStage'),flip)}
   centreScroll($('showStage'));
   {const rt=mine?routeOf(mine,list,i):null;drawRoute($('showStage'),mine,rt);$('routeText').textContent=rt?rt.text:''}
   $('myRoute').hidden=!mine;
@@ -1909,6 +2004,24 @@ function moveBlock(part,anchor,key){
   next.forEach(([r,o,id])=>sg.seats[r+':'+o]=id);
   olds.filter(k=>!news.includes(k)).forEach(k=>{if(bumped.length)sg.seats[k]=bumped.shift()});
 }
+/* 插入到同一排相鄰兩人（a 與 a+2）中間：只推一邊，遇到空位就停。
+   同排換順序時往原本的位置補，整排形狀不變；從別處來時選要移動的人較少的一邊，原位留空 */
+function insertPlan(id,r,a){
+  const l=target(),own=seatOf(id),at=o=>{const k=r+':'+o;return k!==own&&l.seats[k]};
+  if(!at(a)||!at(a+2))return null;
+  const run=d=>{let o=d>0?a+2:a;const ks=[];while(at(o)){ks.push(o);o+=2*d}return inside(r,o)?{r,a,d,ks,to:d>0?a+2:a}:null};
+  const L=run(-1),R=run(1),me=own&&pos(own);
+  if(me&&me.r===r){const p=me.o>a?R:L;if(p)return p}
+  if(!L||!R)return L||R||{r,a,d:0,ks:[],full:true};
+  return L.ks.length!==R.ks.length?(L.ks.length<R.ks.length?L:R):a+1<0?L:R;
+}
+function insertInto(d,p){
+  const l=target(),own=seatOf(d.id);
+  if(own)delete l.seats[own];
+  if(d.from)delete l.front[d.from];
+  p.ks.slice().reverse().forEach(o=>{l.seats[p.r+':'+(o+2*p.d)]=l.seats[p.r+':'+o]});
+  l.seats[p.r+':'+p.to]=d.id;
+}
 /* 全體保持隊形平移；拖過頭時停在同方向最遠放得下的位置 */
 function moveAll(anchor,key){
   const sg=target(),a=pos(anchor),t=pos(key),dr=t.r-a.r,want=t.o-a.o,all=Object.entries(sg.seats).map(([k,id])=>[pos(k),id]);
@@ -1982,6 +2095,24 @@ document.addEventListener('touchmove',e=>{if(drag&&drag.touch)e.preventDefault()
 document.addEventListener('contextmenu',e=>{if(pend||(drag&&drag.touch))e.preventDefault()});
 const under=e=>document.elementFromPoint(e.clientX,e.clientY);
 const clearHit=()=>document.querySelectorAll('.hit').forEach(x=>x.classList.remove('hit'));
+/* 拖一個人時，手指或滑鼠靠近兩人交界就是插入，在姓名中間就是對調；觸控的感應範圍較大 */
+function insertAt(e,d){
+  if(!d.id||d.group||d.brush||d.song||d.item)return null;
+  let c=null;for(const dx of [0,5,-5]){const t=document.elementFromPoint(e.clientX+dx,e.clientY);if(t&&(c=t.closest('#stage [data-seat]')))break}
+  if(!c||isFront(c.dataset.seat))return null;
+  const q=c.getBoundingClientRect(),f=(e.clientX-q.left)/q.width,z=d.touch?.34:.27,{r,o}=pos(c.dataset.seat);
+  return f<z?insertPlan(d.id,r,o-2):f>1-z?insertPlan(d.id,r,o):null;
+}
+function clearInsert(){
+  document.querySelectorAll('#stage .ins').forEach(x=>{x.classList.remove('ins','full');x.style.removeProperty('--d')});
+  document.querySelectorAll('#stage .aside').forEach(x=>{x.classList.remove('aside');x.style.translate=''});
+}
+function showInsert(p){
+  clearInsert();if(!p)return;
+  const c=cell($('stage'),p.r+':'+(p.a+2));if(!c)return;
+  c.classList.add('ins');c.classList.toggle('full',!!p.full);c.style.setProperty('--d',p.d);
+  p.ks.forEach(o=>{const k=cell($('stage'),p.r+':'+o),x=k&&k.querySelector('.p');if(x){x.classList.add('aside');x.style.translate=Math.round(k.offsetWidth*.4*p.d)+'px 0'}});
+}
 document.addEventListener('pointermove',e=>{
   if(pend&&Math.hypot(e.clientX-pend.d.x,e.clientY-pend.d.y)>9)dropPend();
   if(!drag)return;
@@ -1991,7 +2122,10 @@ document.addEventListener('pointermove',e=>{
   drag.cx=e.clientX;drag.cy=e.clientY;
   drag.ghost.style.translate=`${e.clientX-drag.gx}px ${e.clientY-drag.gy}px`;
   const t=under(e),z=t&&t.closest(drag.song?'[data-song],#songs [data-act-head]':drag.brush?'[data-m]':drag.list?`[data-seat],#roster .part:not([data-ps="${drag.part}"])`:'[data-seat]');
-  if(z!==drag.hit){clearHit();if(z)z.classList.add('hit');drag.hit=z}
+  const ins=insertAt(e,drag),ik=ins?[ins.r,ins.a,ins.d].join():'';
+  if(ik!==(drag.ik||'')||ins&&!document.querySelector('#stage .ins')){drag.ik=ik;showInsert(ins)}
+  const h=ins?null:z;
+  if(h!==drag.hit){clearHit();if(h)h.classList.add('hit');drag.hit=h}
 });
 setInterval(()=>{if(!drag||!drag.ghost||!drag.moved)return;if(drag.cy<70)scrollBy(0,-16);else if(drag.cy>innerHeight-70)scrollBy(0,16);
   if(drag.list){const b=$('rosterPanel'),q=b.getBoundingClientRect();if(drag.cx>q.left&&drag.cx<q.right){if(drag.cy<q.top+60)b.scrollTop-=14;else if(drag.cy>q.bottom-60)b.scrollTop+=14}}
@@ -2002,7 +2136,7 @@ function end(e,cancel){
   const d=drag;drag=null;clearHit();(d.lifted||[]).forEach(x=>x.classList.remove('lifted'));
   if(!d.ghost)return;
   d.ghost.remove();
-  const t=!cancel&&under(e);
+  const t=!cancel&&under(e),ins=t&&d.moved?insertAt(e,d):null;clearInsert();
   document.body.classList.remove('dragging');
   document.addEventListener('click',stop,true);setTimeout(()=>document.removeEventListener('click',stop,true),0);
   if(!t||!d.moved)return render();
@@ -2022,7 +2156,8 @@ function end(e,cancel){
     else render();
   }else{
     const z=t.closest('[data-seat]');
-    if(z)place(d,z.dataset.seat);
+    if(ins)placeInsert(d,ins);
+    else if(z)place(d,z.dataset.seat);
     else if(d.list&&t.closest('#rosterPanel')){const q=t.closest('.part');if(q&&+q.dataset.ps!==d.part)setPart(d.id,+q.dataset.ps);else render()}
     else if(d.all&&t.closest('#rosterPanel')){render();toast('要讓全體下台，請按「全部下台」')}
     else if(t.closest('#rosterPanel'))commit(()=>remove(d));
@@ -2048,6 +2183,13 @@ function place(d,key){
   const was=clone(target());commit(()=>drop(d,key));
   animate($('stage'),movesBetween(was,target()),false,null,280,{id:d.group?null:d.id,x:d.cx,y:d.cy-(d.lift||0)});
   if(fresh&&(target().front[key]||{}).m===d.id)askTag(key);
+}
+function placeInsert(d,p){
+  if(p.full){render();return toast('這一排已經站滿，無法插入。放在某人身上可以直接對調')}
+  const was=clone(target()),off={};
+  p.ks.forEach(o=>{const c=cell($('stage'),p.r+':'+o);if(c)off[target().seats[p.r+':'+o]]=c.offsetWidth*.4*p.d});
+  commit(()=>insertInto(d,p));
+  animate($('stage'),movesBetween(was,target()),false,null,280,{id:d.id,x:d.cx,y:d.cy-(d.lift||0),off});
 }
 function setKind(id,kind,on){
   const l=target(),has=kind==='solo'?l.marks[id]==='Solo':!!l.pitch[id],next=on===undefined?!has:on;
@@ -2106,9 +2248,10 @@ function finishRenameAs(id,v){if(v)commit(()=>member(id).name=v);else render()}
 function finishRename(){const id=renaming,v=renameDraft.trim().slice(0,20);renaming=null;if(v&&member(id))commit(()=>member(id).name=v);else render()}
 $('roster').addEventListener('input',e=>{if(e.target.dataset.ren!==undefined)renameDraft=e.target.value});
 function addMembers(p){
-  const box=document.querySelector(`[data-add="${p}"]`),list=box.value.split(/[\n,，、;；\s]+/).filter(Boolean);
-  if(!list.length)return toast('請先輸入人名');
-  box.value='';
+  const box=$('addName'),list=box.value.split(/[\n,，、;；\s]+/).filter(Boolean);
+  if(!ready||!writable)return;
+  if(!list.length){box.focus();return toast('請先輸入人名')}
+  box.value='';box.focus();
   commit(()=>list.forEach(name=>S.members.push({id:uid(),name:name.slice(0,20),part:p})));
   toast(`已加入 ${list.length} 人到 ${PARTS[p]}`);
 }
@@ -2127,13 +2270,14 @@ $('roster').addEventListener('click',e=>{
   const rp=e.target.closest('[data-rp]');if(rp){const[id,q]=rp.dataset.rp.split(':'),v=renameDraft.trim().slice(0,20);renaming=null;return +q===member(id).part?finishRenameAs(id,v):setPart(id,+q,v)}
   const ms=e.target.closest('[data-ms]');
   if(ms){const[id,v]=ms.dataset.ms.split(':');return setSub(id,+v,false)}
-  const a=e.target.closest('[data-addbtn]'),d=e.target.closest('[data-del]');
-  if(a)addMembers(+a.dataset.addbtn);else if(d)deleteMember(d.dataset.del);
+  const d=e.target.closest('[data-del]');
+  if(d)deleteMember(d.dataset.del);
   else if(e.target.closest('[data-edit]'))startRename(e.target.closest('[data-edit]').dataset.edit);
   else if(e.target.closest('[data-renok]'))finishRename();
 });
 $('roster').addEventListener('keydown',e=>{if(e.target.dataset.ren===undefined||e.isComposing)return;if(e.key==='Enter')finishRename();else if(e.key==='Escape'){renaming=null;render()}});
-$('roster').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.add!==undefined&&!e.isComposing)addMembers(+e.target.dataset.add)});
+$('addTo').onclick=e=>{const b=e.target.closest('[data-addto]');if(b)addMembers(+b.dataset.addto)};
+$('addName').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.value.trim())toast('請按 S、A、T、B 選擇要加入的聲部')});
 function confirmTap(btn,fn){
   if(btn.dataset.sure){delete btn.dataset.sure;fn();return}
   const t=btn.textContent;btn.dataset.sure=1;btn.textContent='再按一次確認';
@@ -2418,7 +2562,7 @@ function copyLink(id,name){
   const manual=()=>{$('linkTitle').textContent=`「${name}」的展示網址`;$('linkText').value=url;$('linkDlg').showModal();$('linkText').select()};
   try{navigator.clipboard.writeText(url).then(()=>toast(`已複製「${name}」的展示網址`),manual)}catch(e){manual()}
 }
-$('copyLinkBtn').onclick=()=>copyLink(fileId,S.name);
+$('copyLinkBtn').onclick=$('showLink').onclick=()=>copyLink(fileId,S.name);
 $('lockForm').addEventListener('submit',e=>{
   e.preventDefault();
   if(fbMode)return fbLogin();
@@ -2695,19 +2839,20 @@ $('shift').onclick=()=>commit(()=>{
 const copyLayout=l=>clone({seats:l.seats,front:l.front,marks:l.marks,pitch:l.pitch});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('openAdd').onclick=()=>{
-  $('newSong').value='';$('addErr').textContent='';
+  $('newSong').value='';$('newDur').value='';$('addErr').textContent='';
   $('startFrom').innerHTML=options([['copy','沿用目前畫面的站位（不含標示）'],['blank','空白'],...S.templates.map(x=>[x.id,'範本：'+x.name])],'copy');
   $('addDlg').showModal();$('newSong').focus();
 };
 $('addForm').addEventListener('submit',e=>{
   e.preventDefault();
   const title=$('newSong').value.trim();if(!title)return $('addErr').textContent='請輸入曲名';
+  const dur=readDur($('newDur').value);if(dur===null)return $('addErr').textContent='曲長請輸入像 3:45（3 分 45 秒）';
   const from=$('startFrom').value,t=S.templates.find(x=>x.id===from),act=+document.querySelector('[name="act"]:checked').value;
   const layout=from==='blank'?{seats:{},front:{},marks:{},pitch:{}}:copyLayout(t||target());
   if(from==='copy'){layout.marks={};layout.pitch={}}
   $('addDlg').close();
   const origin={name:t?`範本「${t.name}」`:from==='blank'?'空白站位':'新增時沿用的站位',...clone(layout)};
-  commit(()=>{const id=uid();S.songs.push({id,fid:id,title:title.slice(0,60),act,note:'',cues:{in:[],out:[]},use:true,alts:[],...layout,origin});byAct(S.songs);S.current=id;delete S.form;editTpl=null;sel=null;fold[act]=false});
+  commit(()=>{const id=uid();S.songs.push({id,fid:id,title:title.slice(0,60),act,note:'',cues:{in:[],out:[]},use:true,alts:[],...(dur?{dur}:{}),...layout,origin});byAct(S.songs);S.current=id;delete S.form;editTpl=null;sel=null;fold[act]=false});
 });
 const sameName=()=>S.templates.find(t=>t.name===$('tplName').value.trim().slice(0,30));
 function saveHint(){const d=sameName();$('saveErr').textContent=d?'已經有同名範本，儲存會覆蓋它':'';$('saveGo').textContent=d?'覆蓋儲存':'儲存'}
@@ -2742,7 +2887,17 @@ $('cmpSel').onchange=e=>{cmpId=e.target.value;e.target.blur();render();if(cmpId!
 $('stage').addEventListener('pointerdown',()=>{$('stage')._play=0},true);
 $('editPlay').onclick=()=>{if(!editTpl)playMoves($('stage'),fromPrev(song(),form()),target())};
 $('cmpPlay').onclick=()=>{const ref=compareWith();if(ref)playMoves($('stage'),ref.layout,target())};
-$('songs').addEventListener('change',e=>{const id=e.target.dataset.title,v=e.target.value.trim();e.target.blur();if(id&&v)commit(()=>S.songs.find(s=>s.id===id).title=v.slice(0,60));else render()});
+function setDur(box){
+  const sg=S.songs.find(s=>s.id===box.dataset.dur),n=readDur(box.value);if(!sg)return;
+  if(n===null){toast('看不懂這個時間，請輸入像 3:45（3 分 45 秒）');box.value=durText(sg.dur);return}
+  box.value=durText(n);if(n!==(sg.dur||0))commit(()=>{if(n)sg.dur=n;else delete sg.dur});
+}
+$('songs').addEventListener('focusin',e=>{if(e.target.dataset.dur)e.target.select()});
+$('songs').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.target.dataset.dur||e.isComposing)return;
+  e.preventDefault();setDur(e.target);const all=[...$('songs').querySelectorAll('[data-dur]')],nx=all[all.indexOf(e.target)+1];nx?nx.focus():e.target.blur();
+});
+$('songs').addEventListener('change',e=>{if(e.target.dataset.dur)return setDur(e.target);const id=e.target.dataset.title,v=e.target.value.trim();e.target.blur();if(id&&v)commit(()=>S.songs.find(s=>s.id===id).title=v.slice(0,60));else render()});
 $('songs').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.title&&!e.isComposing)e.target.blur()});
 $('songs').addEventListener('click',e=>{
   const f=e.target.closest('[data-fold]');if(f)return toggleFold(f.dataset.fold);
@@ -2804,15 +2959,34 @@ $('meClear').onclick=()=>setMe(null);
 $('sortSel').onchange=()=>{sortMode=$('sortSel').value;try{localStorage.setItem('choirSort',sortMode)}catch(e){}render()};
 $('editArrows').onclick=()=>{editArrows=!editArrows;render()};
 $('cmpClose').onclick=()=>{cmpId='none';render()};
-$('play').onclick=()=>{const list=steps(),i=list.findIndex(x=>x.id===showId);if(!list[i])return;$('showStage')._play=0;playMoves($('showStage'),list[i-1]&&list[i-1].layout,list[i].layout,sideCtx(list[i-1]&&list[i-1].song,list[i].song));fromTag($('showStage'),list[i-1],list[i])};
-function stopTour(){if(tour){clearInterval(tour);tour=null;render()}}
+$('play').onclick=()=>{const list=steps(),i=list.findIndex(x=>x.id===showId);if(!list[i])return;$('showStage')._play=0;glide(()=>{wide=showId;shownSig='';render();endWide(showId);playMoves($('showStage'),list[i-1]&&list[i-1].layout,list[i].layout,sideCtx(list[i-1]&&list[i-1].song,list[i].song));fromTag($('showStage'),list[i-1],list[i])})};
+/* 換歌後舞台的位置或大小若有改變，從原本的樣子平滑滑到新的樣子，不會突然跳一下 */
+function glide(change){
+  const st=$('showStage'),sc=st.closest('.scroll');
+  const spots=()=>{const o={};st.querySelectorAll('.seat[data-at]:not(.fcell)').forEach(c=>{const q=c.getBoundingClientRect();o[c.dataset.at]=[q.left+q.width/2,q.top+q.height/2]});return o};
+  const a=spots();sc.getAnimations().forEach(x=>x.cancel());change();
+  if(view!=='show'||!sc.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const b=spots(),ks=Object.keys(b).filter(k=>a[k]);if(ks.length<2)return;
+  const ends=n=>ks.reduce((e,k)=>[b[k][n]<b[e[0]][n]?k:e[0],b[k][n]>b[e[1]][n]?k:e[1]],[ks[0],ks[0]]),q=sc.getBoundingClientRect();
+  const fit=(n,edge)=>{const[p,r]=ends(n),d=b[r][n]-b[p][n],z=d>1?(a[r][n]-a[p][n])/d:1,k=z>.2&&z<5?z:1;return[k,a[p][n]-edge-(b[p][n]-edge)*k]};
+  const[sx,tx]=fit(0,q.left),[sy,ty]=fit(1,q.top);
+  if(Math.abs(sx-1)<.01&&Math.abs(sy-1)<.01&&Math.abs(tx)<1.5&&Math.abs(ty)<1.5)return;
+  sc.animate([{transformOrigin:'0 0',transform:`translate(${tx}px,${ty}px) scale(${sx},${sy})`},{transformOrigin:'0 0',transform:'translate(0,0) scale(1,1)'}],{duration:600,easing:'cubic-bezier(.3,0,.2,1)'});
+}
+/* 播放換位時，裁切範圍暫時包含上一首的位置；走完再收回這一首的範圍 */
+let wideTimer=0;
+function endWide(id){
+  clearTimeout(wideTimer);
+  wideTimer=setTimeout(()=>{const left=$('showStage')._play-Date.now();if(wide!==id)return;if(left>0)return wideTimer=setTimeout(()=>{if(wide===id){wide=null;if(view==='show')glide(render)}},left+950);wide=null;if(view==='show')render()},60);
+}
+function stopTour(){if(tour){clearInterval(tour);tour=null;view==='show'?glide(render):render()}}
 $('playAll').onclick=()=>{
   if(tour)return stopTour();
   follow=false;let i=0;
   const show=()=>{
     const list=steps();if(!list[i])return stopTour();
-    const x=list[i],prior=list[i-1];i++;showId=x.id;shownId=null;shownSig='';render();
-    animate($('showStage'),movesBetween(prior?prior.layout:nobody,x.layout),true,sideCtx(prior&&prior.song,x.song));fromTag($('showStage'),prior,x);
+    const x=list[i],prior=list[i-1];i++;showId=x.id;shownId=null;shownSig='';
+    glide(()=>{render();animate($('showStage'),movesBetween(prior?prior.layout:nobody,x.layout),true,sideCtx(prior&&prior.song,x.song));fromTag($('showStage'),prior,x)});
   };
   tour=setInterval(show,7500);show();
 };
@@ -2821,7 +2995,6 @@ $('tabEdit').addEventListener('click',stopTour);
 $('showList').addEventListener('click',e=>{const f=e.target.closest('[data-fold]');if(f)return toggleFold(f.dataset.fold);const b=e.target.closest('[data-pick]');if(b){follow=false;showId=b.dataset.pick;render()}});
 addEventListener('resize',()=>render());
 document.fonts&&document.fonts.ready.then(()=>render());
-$('find').oninput=()=>{const v=$('find').value.trim().toLowerCase(),hit=v?S.members.filter(m=>m.name.toLowerCase().includes(v)):[];if(hit.length===1)setMe(hit[0].id);else render()};
 /* 全螢幕：手機／觸控裝置用滿版覆蓋（並盡量鎖定橫向），電腦維持原生全螢幕 */
 const touchy=()=>isPhone()||matchMedia('(pointer:coarse)').matches;
 function setFs(on){
